@@ -26,7 +26,11 @@ public class PrebidServerConnection: NSObject, PrebidServerConnectionProtocol, U
     
     public private(set) var userAgentService = UserAgentService.shared
     
-    public var protocolClasses: [URLProtocol.Type] = []
+    public var protocolClasses: [URLProtocol.Type] = [] {
+        // `URLSessionConfiguration` is copied when the session is created, so a
+        // change to the protocol list only takes effect on a rebuilt session.
+        didSet { invalidateSession() }
+    }
     
     public static let shared = PrebidServerConnection()
     
@@ -59,6 +63,20 @@ public class PrebidServerConnection: NSObject, PrebidServerConnectionProtocol, U
     // The unique identifier of connection. Predominantly uses in tests.
     let internalID = UUID()
     
+    // Only bounds requests that don't set their own `timeoutInterval`; see `session`.
+    private static let sessionTimeout: TimeInterval = 60
+    
+    // `URLSession` allows 6 per host by default. HTTP/2 multiplexes, so this only has any
+    // effect against an HTTP/1.1 endpoint — but there it caps how many auctions can be in
+    // flight at once, and `AdUnit.baseFetchDemand` arms its demand timeout in wall-clock
+    // time from the call, so a request still waiting for a connection is already spending
+    // that budget. 12 keeps a realistic number of simultaneous ad units in a single wave.
+    static let maxConnectionsPerHost = 12
+    
+    private let sessionLock = NSLock()
+    
+    private var cachedSession: URLSession?
+    
     // MARK: Init
     
     public convenience init(userAgentService: UserAgentService) {
@@ -66,16 +84,20 @@ public class PrebidServerConnection: NSObject, PrebidServerConnectionProtocol, U
         self.userAgentService = userAgentService
     }
     
+    deinit {
+        invalidateSession()
+    }
+    
     // MARK: - Public methods
     
     public func fireAndForget(_ resourceURL: String?) {
-        guard var request = createRequest(resourceURL) else {
+        guard var request = try? createRequest(resourceURL) else {
             return
         }
         
         request.httpMethod = HTTPMethodGET
+        request.timeoutInterval = PrebidConstants.FIRE_AND_FORGET_TIMEOUT
         
-        let session = createSession(PrebidConstants.FIRE_AND_FORGET_TIMEOUT)
         let task = session.dataTask(with: request)
         task.resume()
     }
@@ -96,33 +118,37 @@ public class PrebidServerConnection: NSObject, PrebidServerConnectionProtocol, U
     
     public func post(_ resourceURL: String?, contentType: String?,data: Data?, timeout: TimeInterval,
                      callback: @escaping (PrebidServerResponse) -> Void) {
-        guard var request = createRequest(resourceURL) else {
+        guard var request = createRequest(resourceURL, failing: callback) else {
             return
         }
         
         request.httpMethod = HTTPMethodPOST
-        request.timeoutInterval = timeout
+        // `get(_:timeout:)` and its callers pass 0 for "no explicit timeout"; leave the
+        // `URLRequest` default in place rather than relying on how URLSession reads a 0.
+        if timeout > 0 {
+            request.timeoutInterval = timeout
+        }
         request.setValue(contentType, forHTTPHeaderField: PrebidServerConnection.contentTypeKey)
         
-        let session = createSession(timeout)
-        let task = session.uploadTask(with: request, from: data) { [weak self] data, response, error in
-            self?.proccessResponse(request, urlResponse: response, responseData: data, error: error, fullServerCallback: callback)
+        let task = session.uploadTask(with: request, from: data) { data, response, error in
+            PrebidServerConnection.proccessResponse(request, urlResponse: response, responseData: data, error: error,
+                                                    fullServerCallback: callback)
         }
         
         task.resume()
     }
     
     public func download(_ resourceURL: String?, callback: @escaping (PrebidServerResponse) -> Void) {
-        guard var request = createRequest(resourceURL) else {
+        guard var request = createRequest(resourceURL, failing: callback) else {
             return
         }
         
         request.setValue(PrebidServerConnection.contentTypeVal, forHTTPHeaderField: PrebidServerConnection.contentTypeKey)
+        request.timeoutInterval = PrebidConstants.FIRE_AND_FORGET_TIMEOUT
         
-        let session = createSession(PrebidConstants.FIRE_AND_FORGET_TIMEOUT)
-        let task = session.dataTask(with: request) { [weak self] data, response, error in
-            self?.proccessResponse(request, urlResponse: response,
-                                   responseData: data, error: error, fullServerCallback: callback)
+        let task = session.dataTask(with: request) { data, response, error in
+            PrebidServerConnection.proccessResponse(request, urlResponse: response,
+                                                    responseData: data, error: error, fullServerCallback: callback)
         }
         
         task.resume()
@@ -132,24 +158,27 @@ public class PrebidServerConnection: NSObject, PrebidServerConnectionProtocol, U
     
     private func getFor(_ resourceURL: String?, timeout: TimeInterval, headersOnly: Bool,
                         callback: @escaping PrebidServerResponseCallback) {
-        guard var request = createRequest(resourceURL) else {
+        guard var request = createRequest(resourceURL, failing: callback) else {
             return
         }
         
         request.httpMethod = headersOnly ? HTTPMethodHEAD : HTTPMethodGET
-        request.timeoutInterval = timeout
+        if timeout > 0 {
+            request.timeoutInterval = timeout
+        }
         request.setValue(PrebidServerConnection.contentTypeVal, forHTTPHeaderField: PrebidServerConnection.contentTypeKey)
         
-        let session = createSession(timeout)
-        let task = session.dataTask(with: request) { [weak self] data, response, error in
-            self?.proccessResponse(request, urlResponse: response,
-                                   responseData: data, error: error, fullServerCallback: callback)
+        let task = session.dataTask(with: request) { data, response, error in
+            PrebidServerConnection.proccessResponse(request, urlResponse: response,
+                                                    responseData: data, error: error, fullServerCallback: callback)
         }
         
         task.resume()
     }
     
-    private func proccessResponse(_ request: URLRequest, urlResponse: URLResponse?,
+    // Static, and the request closures do not capture the connection: the callback must run even when the caller
+    // released the connection before the response arrived.
+    private static func proccessResponse(_ request: URLRequest, urlResponse: URLResponse?,
                                   responseData: Data?, error: Error?,
                                   fullServerCallback: PrebidServerResponseCallback) {
         
@@ -210,39 +239,97 @@ public class PrebidServerConnection: NSObject, PrebidServerConnectionProtocol, U
         fullServerCallback(serverResponse)
     }
     
-    private func createSession(_ timeout: TimeInterval) -> URLSession {
+    /// A single session shared by every request this connection makes.
+    ///
+    /// `URLSession` keeps its connection pool per session, so creating one per request
+    /// forced a fresh DNS + TCP + TLS handshake every time. Reusing one session lets
+    /// consecutive requests to the same host ride an already-open connection.
+    var session: URLSession {
+        sessionLock.lock()
+        defer { sessionLock.unlock() }
+        
+        if let cachedSession = cachedSession {
+            return cachedSession
+        }
+        
         let config = URLSessionConfiguration.ephemeral
         config.httpCookieAcceptPolicy = .never
         config.httpCookieStorage = nil
-        config.timeoutIntervalForRequest = timeout
+        // An ephemeral session still caches responses in memory. With a session per request
+        // that cache was always empty, but a shared one would answer a repeated tracker URL
+        // from memory, and the request would never reach the server.
+        config.urlCache = nil
+        // Requests carry their own `timeoutInterval`, which takes precedence over this
+        // value, so the session-level timeout only has to be permissive enough not to
+        // pre-empt them.
+        config.timeoutIntervalForRequest = PrebidServerConnection.sessionTimeout
+        config.httpMaximumConnectionsPerHost = PrebidServerConnection.maxConnectionsPerHost
         config.protocolClasses = protocolClasses
         
-        #if DEBUG
-        let queue = OperationQueue()
-        queue.maxConcurrentOperationCount = 5
-        return URLSession(configuration: config, delegate: self, delegateQueue: queue)
-        #else
-        return URLSession(configuration: config)
-        #endif
+        // Completion handlers run on the session's delegate queue, which is serial unless one
+        // is given. With a session per request every response had a queue of its own; a shared
+        // serial queue would make each response wait for the one before it, bid responses of
+        // other ad units included. The session has no delegate, and each task calls back once,
+        // so there is no per-task order to keep. The limit matches the requests one host can
+        // have loading at once.
+        let callbackQueue = OperationQueue()
+        callbackQueue.name = "PrebidServerConnection"
+        callbackQueue.maxConcurrentOperationCount = PrebidServerConnection.maxConnectionsPerHost
+        
+        let session = URLSession(configuration: config, delegate: nil, delegateQueue: callbackQueue)
+        
+        cachedSession = session
+        return session
     }
     
-    private func createRequest(_ strUrl: String?) -> URLRequest? {
-        guard let strUrl = strUrl else {
-            Log.error("No resource URL string was provided")
+    /// Drops the cached session. `finishTasksAndInvalidate()` lets the requests already in
+    /// flight complete and call back, then releases the session and its connections.
+    private func invalidateSession() {
+        sessionLock.lock()
+        let session = cachedSession
+        cachedSession = nil
+        sessionLock.unlock()
+        
+        session?.finishTasksAndInvalidate()
+    }
+    
+    // When the request cannot be created, the callback still runs, with the error, so a caller waiting
+    // for the response can finish. It runs asynchronously and off the caller's thread, like the callback
+    // of a request that was sent.
+    private func createRequest(_ strUrl: String?,
+                               failing callback: @escaping PrebidServerResponseCallback) -> URLRequest? {
+        do {
+            return try createRequest(strUrl)
+        } catch {
+            let serverResponse = PrebidServerResponse()
+            serverResponse.error = error
+            DispatchQueue.global().async {
+                callback(serverResponse)
+            }
             return nil
+        }
+    }
+    
+    private func createRequest(_ strUrl: String?) throws -> URLRequest {
+        guard let strUrl = strUrl else {
+            let message = "No resource URL string was provided"
+            Log.error(message)
+            throw PBMError.error(message: message, type: .invalidRequest)
         }
         
         guard let url = URL.urlWithoutEncoding(from: strUrl) else {
-            Log.error("URL creation failed for string: \(strUrl)")
-            return nil
+            let message = "URL creation failed for string: \(strUrl)"
+            Log.error(message)
+            throw PBMError.error(message: message, type: .invalidRequest)
         }
         
         var request = URLRequest(url: url)
         request.setValue(userAgentService.userAgent, forHTTPHeaderField: PrebidServerConnection.userAgentHeaderKey)
-        request.setValue("True", forHTTPHeaderField: PrebidServerConnection.isPBMRequestKey)
         
-        // Add this header only in test mode for MOCKED protocols
+        // The SDK marks a request and adds the connection ID only for a connection with mocked protocols (tests);
+        // otherwise it adds neither header itself. The custom headers below can still carry either name.
         if protocolClasses.count > 0 {
+            request.setValue("True", forHTTPHeaderField: PrebidServerConnection.isPBMRequestKey)
             request.addValue(internalID.uuidString, forHTTPHeaderField: PrebidServerConnection.internalIDKey)
         }
         
@@ -253,10 +340,4 @@ public class PrebidServerConnection: NSObject, PrebidServerConnectionProtocol, U
         
         return request
     }
-    
-    #if DEBUG
-    public func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
-        Functions.checkCertificateChallenge(challenge, completionHandler: completionHandler)
-    }
-    #endif
 }
