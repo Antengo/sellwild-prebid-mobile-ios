@@ -3,7 +3,10 @@ name: Pull Request Checks
 on:
   pull_request:
     paths:
-      - 'PrebidMobile/**'
+      - 'SellwildPrebid/**'
+      - 'SellwildPrebidTests/**'
+      - 'Package.swift'
+      - '*.podspec'
       - 'EventHandlers/**'
       - 'scripts/**'
       - 'PrebidMobileTests/**'
@@ -33,7 +36,7 @@ jobs:
         with: 
           xcode-version: ${{ env.XCODE_VERSION }}
       - name: Build Prebid Mobile Frameworks
-        run: ./scripts/buildPrebidMobile.sh
+        run: ./scripts/buildSellwildPrebid.sh
       - name: Upload logs on failure
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4
@@ -55,7 +58,7 @@ jobs:
         with:
           xcode-version: ${{ env.XCODE_VERSION }}
       - name: Build SPM Package
-        run: ./scripts/buildPrebidMobilePackage.sh
+        run: ./scripts/buildSellwildPrebidPackage.sh
 
   unit-test-pr:
     name: Run Quick Unit Tests for Frameworks
@@ -71,7 +74,7 @@ jobs:
           xcode-version: ${{ env.XCODE_VERSION }}        
       - name: Run Quick Unit Tests for Frameworks
         run: |
-          ./scripts/testPrebidMobile.sh --latest --quick
+          ./scripts/testSellwildPrebid.sh --latest --quick
   unit-test-full:
     name: Run All Unit Tests for Frameworks
     if: ${{!github.event.pull_request.draft && (contains(github.head_ref, 'bump-to') || contains(toJson(github.event.pull_request.labels), 'run-full-tests'))}}
@@ -85,7 +88,7 @@ jobs:
         with: 
           xcode-version: ${{ env.XCODE_VERSION }}
       - name: Run All Unit Tests for Frameworks
-        run: ./scripts/testPrebidMobile.sh --latest
+        run: ./scripts/testSellwildPrebid.sh --latest
 
   unit-test-adapters:
     name: Run Unit Tests for Adapters
@@ -111,7 +114,7 @@ jobs:
           IS_RELEASE_PR: ${{ !(contains(github.head_ref, 'bump-to') || contains(toJson(github.event.pull_request.labels), 'run-full-tests')) }}
         run: |
           if [[ "${ADAPTERS_CHANGED}" == "true" || "${IS_RELEASE_PR}" == "true" ]]; then
-            ./scripts/testPrebidMobileAdapters.sh
+            ./scripts/testSellwildPrebidAdapters.sh
           fi
 
   run-swift-demo-ui-tests:
