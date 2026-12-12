@@ -120,7 +120,12 @@ git rm -rq Frameworks/OMSDK_Prebidorg.xcframework && git checkout master -- Fram
 # 4. Point leftover Prebid class references and Objective-C uses of Swift types at the fork's names
 python3 scripts/map-objc-names.py
 
-# 5. Hunt for missed renames
+# 5. Find ObjC names the fork shares with upstream: build an SPM package that depends on both
+#    (core + GAM event handlers), diff the @interface/@protocol/SWIFT_ENUM names in the generated
+#    PrebidMobile-Swift.h / SellwildPrebidSDK-Swift.h (and the GAM pair), then prefix the shared ones:
+python3 scripts/add-objc-prefix.py collisions.txt && python3 scripts/map-objc-names.py
+
+# 6. Hunt for missed renames
 grep -rn "PrebidMobile" SellwildPrebid/ EventHandlers/ --include="*.swift" --include="*.h" --include="*.m"
 grep -rn "\bPBM" SellwildPrebid/ --include="*.h" -l
 grep -rn '@objc(PB' SellwildPrebid/
