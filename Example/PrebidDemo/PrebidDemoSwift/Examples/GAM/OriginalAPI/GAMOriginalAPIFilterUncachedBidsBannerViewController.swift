@@ -14,13 +14,13 @@
  */
 
 import UIKit
-import PrebidMobile
+import SellwildPrebid
 import GoogleMobileAds
 
 fileprivate let storedImpDisplayBanner = "prebid-demo-banner-320-50"
 fileprivate let gamAdUnitDisplayBannerOriginal = "/21808260008/prebid_demo_app_original_api_banner"
 
-/// Demonstrates `Prebid.shared.filterOutUncachedBids` with the Original API.
+/// Demonstrates `SellwildPrebid.shared.filterOutUncachedBids` with the Original API.
 ///
 /// When enabled, the SDK drops bids that Prebid Server failed to cache, so the ad server never
 /// receives targeting for a bid whose creative could not be fetched from Prebid Cache. There are
@@ -55,13 +55,13 @@ class GAMOriginalAPIFilterUncachedBidsBannerViewController:
 
     deinit {
         // The setting is global, so restore it when leaving the example.
-        Prebid.shared.filterOutUncachedBids = false
+        SellwildPrebid.shared.filterOutUncachedBids = false
     }
 
     func createAd() {
         // 1. Ignore bids Prebid Server could not cache. Original API only: the Rendering API
         // renders creatives from the bid markup and never fetches them from Prebid Cache.
-        Prebid.shared.filterOutUncachedBids = true
+        SellwildPrebid.shared.filterOutUncachedBids = true
 
         // 2. Setup a PrebidAdUnit
         adUnit = PrebidAdUnit(configId: storedImpDisplayBanner)

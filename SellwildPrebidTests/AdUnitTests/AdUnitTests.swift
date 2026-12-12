@@ -1,0 +1,641 @@
+/*   Copyright 2018-2019 Prebid.org, Inc.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+ http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+ */
+
+import XCTest
+@_spi(SWPBMInternal) @testable import SellwildPrebid
+
+class AdUnitTests: XCTestCase {
+
+    override func tearDown() {
+        Targeting.shared.clearUserKeywords()
+        Targeting.shared.forceSdkToChooseWinner = true
+        
+        SellwildPrebid.shared.useCacheForReportingWithRenderingAPI = false
+        SellwildPrebid.shared.timeoutMillis = 2000
+    }
+
+    func testFetchDemand() {
+        //given
+        let expectation = expectation(description: "\(#function)")
+        let testObject: AnyObject = () as AnyObject
+        var resultCode: ResultCode?
+        
+        let expected = ResultCode.prebidDemandFetchSuccess
+        let adUnit = AdUnit(configId: "138c4d03-0efb-4498-9dc6-cb5a9acb2ea4", size: CGSize(width: 300, height: 250), adFormats: [.banner])
+        AdUnitSwizzleHelper.testScenario = expected
+        AdUnitSwizzleHelper.toggleFetchDemand()
+        
+        //when
+        adUnit.fetchDemand(adObject: testObject) { (code: ResultCode) in
+            resultCode = code
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 5, handler: nil)
+        AdUnitSwizzleHelper.toggleFetchDemand()
+        
+        //then
+        XCTAssertEqual(expected, resultCode)
+    }
+    
+    func testFetchDemandBids() {
+        //given
+        let expectation = expectation(description: "\(#function)")
+        var codeResult: ResultCode?
+        var kvDictResult: [String:String]?
+        
+        let expected = ResultCode.prebidDemandFetchSuccess
+        let expectedKVDictionary = ["key1" : "value1"]
+        let adUnit = AdUnit(configId: "138c4d03-0efb-4498-9dc6-cb5a9acb2ea4", size: CGSize(width: 300, height: 250), adFormats: [.banner])
+        
+        AdUnitSwizzleHelper.testScenario = expected
+        AdUnitSwizzleHelper.targetingKeywords = expectedKVDictionary
+        
+        AdUnitSwizzleHelper.toggleFetchDemand()
+        
+        //when
+        adUnit.fetchDemand { bidInfo in
+            codeResult = bidInfo.resultCode
+            kvDictResult = bidInfo.targetingKeywords
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 5, handler: nil)
+        AdUnitSwizzleHelper.toggleFetchDemand()
+        
+        //then
+        XCTAssertEqual(expected, codeResult)
+        XCTAssertEqual(1, kvDictResult!.count)
+        XCTAssertTrue(NSDictionary(dictionary: kvDictResult!).isEqual(to: expectedKVDictionary))
+    }
+    
+    func testFetchDemandBidInfo() {
+        //given
+        let expectation = expectation(description: "\(#function)")
+        
+        var realBidInfo: BidInfo?
+        
+        let expected = ResultCode.prebidDemandFetchSuccess
+        let expectedKVDictionary = ["key1" : "value1"]
+        let expectedExp = 5.0
+        let expectedCacheId = UUID().uuidString
+        
+        let adUnit = AdUnit(configId: "138c4d03-0efb-4498-9dc6-cb5a9acb2ea4", size: CGSize(width: 300, height: 250), adFormats: [.banner])
+        
+        AdUnitSwizzleHelper.testScenario = expected
+        AdUnitSwizzleHelper.targetingKeywords = expectedKVDictionary
+        AdUnitSwizzleHelper.exp = expectedExp
+        AdUnitSwizzleHelper.nativeAdCacheId = expectedCacheId
+        
+        AdUnitSwizzleHelper.toggleFetchDemand()
+        
+        //when
+        adUnit.fetchDemand { bidInfo in
+            expectation.fulfill()
+            realBidInfo = bidInfo
+        }
+        
+        waitForExpectations(timeout: 5, handler: nil)
+        AdUnitSwizzleHelper.toggleFetchDemand()
+        
+        //then
+        XCTAssertEqual(realBidInfo?.resultCode, expected)
+        XCTAssertEqual(realBidInfo?.targetingKeywords, expectedKVDictionary)
+        XCTAssertEqual(realBidInfo?.exp, expectedExp)
+        XCTAssertEqual(realBidInfo?.nativeAdCacheId, expectedCacheId)
+    }
+    
+    //forceSdkToChooseWinner + Winner = Contains Targeting Info
+    func testForcedWinnerAndWinningBid() {
+        //given
+        Targeting.shared.forceSdkToChooseWinner = true
+        
+        let expected = ResultCode.prebidDemandFetchSuccess
+        
+        let adUnit = AdUnit(configId: "138c4d03-0efb-4498-9dc6-cb5a9acb2ea4", size: CGSize(width: 300, height: 250), adFormats: [.banner])
+        //This needs to after AdUnit init as the AdUnit enables this value.
+        //We need to disabled to not look for cache id for winning bid
+        SellwildPrebid.shared.useCacheForReportingWithRenderingAPI = false
+        let adObject = NSMutableDictionary()
+        let rawWinningBid = BidResponseTransformer.makeValidResponse(bidPrice: 0.75)
+        let jsonDict = rawWinningBid.jsonDict
+        let bidResponse = BidResponse(jsonDictionary: jsonDict ?? [:])
+        
+        //when
+        let resultCode = adUnit.setUp(adObject, with: bidResponse)
+        
+        //then
+        XCTAssertTrue((adObject.allKeys as? [String])?.contains("hb_bidder") ?? false)
+        XCTAssertEqual(resultCode, expected)
+    }
+    
+    //forceSdkToChooseWinner + No Winner = Doesn't contain Targeting Info
+    func testForcedWinnerAndLoosingBid() {
+        //given
+        Targeting.shared.forceSdkToChooseWinner = true
+        let expected = ResultCode.prebidDemandNoBids
+        let adUnit = AdUnit(configId: "138c4d03-0efb-4498-9dc6-cb5a9acb2ea4", size: CGSize(width: 300, height: 250), adFormats: [.banner])
+        //This needs to after AdUnit init as the AdUnit enables this value.
+        //We need to disabled to not look for cache id for winning bid
+        SellwildPrebid.shared.useCacheForReportingWithRenderingAPI = false
+        let adObject = NSMutableDictionary()
+        let rawWinningBid = BidResponseTransformer.makeValidResponseWithNonWinningTargetingInfo()
+        let jsonDict = rawWinningBid.jsonDict
+        let bidResponse = BidResponse(jsonDictionary: jsonDict ?? [:])
+        
+        //when
+        let resultCode = adUnit.setUp(adObject, with: bidResponse)
+        
+        //then
+        XCTAssertFalse((adObject.allKeys as? [String])?.contains("hb_bidder") ?? false)
+        XCTAssertEqual(resultCode, expected)
+    }
+    
+    //Don't forceSdkToChooseWinner + Winner = Contains Targeting Info
+    func testNonForcedWinnerAndWinningBid() {
+        //given
+        Targeting.shared.forceSdkToChooseWinner = false
+        let expected = ResultCode.prebidDemandFetchSuccess
+        let adUnit = AdUnit(configId: "138c4d03-0efb-4498-9dc6-cb5a9acb2ea4", size: CGSize(width: 300, height: 250), adFormats: [.banner])
+        //This needs to after AdUnit init as the AdUnit enables this value.
+        //We need to disabled to not look for cache id for winning bid
+        SellwildPrebid.shared.useCacheForReportingWithRenderingAPI = false
+        let adObject = NSMutableDictionary()
+        let rawWinningBid = BidResponseTransformer.makeValidResponse(bidPrice: 0.75)
+        let jsonDict = rawWinningBid.jsonDict
+        let bidResponse = BidResponse(jsonDictionary: jsonDict ?? [:])
+        
+        //when
+        let resultCode = adUnit.setUp(adObject, with: bidResponse)
+        
+        //then
+        XCTAssertTrue((adObject.allKeys as? [String])?.contains("hb_bidder") ?? false)
+        XCTAssertEqual(resultCode, expected)
+    }
+    
+    //Don't forceSdkToChooseWinner + No Winner = Contains Targeting Info
+    func testNonForcedWinnerAndNonWinningBid() {
+        //given
+        Targeting.shared.forceSdkToChooseWinner = false
+        
+        let expected = ResultCode.prebidDemandFetchSuccess
+        let adUnit = AdUnit(configId: "138c4d03-0efb-4498-9dc6-cb5a9acb2ea4", size: CGSize(width: 300, height: 250), adFormats: [.banner])
+        //This needs to after AdUnit init as the AdUnit enables this value.
+        //We need to disabled to not look for cache id for winning bid
+        SellwildPrebid.shared.useCacheForReportingWithRenderingAPI = false
+        let adObject = NSMutableDictionary()
+        let rawWinningBid = BidResponseTransformer.makeValidResponseWithNonWinningTargetingInfo()
+        let jsonDict = rawWinningBid.jsonDict
+        let bidResponse = BidResponse(jsonDictionary: jsonDict ?? [:])
+        
+        //when
+        let resultCode = adUnit.setUp(adObject, with: bidResponse)
+        
+        //then
+        XCTAssertTrue((adObject.allKeys as? [String])?.contains("hb_bidder") ?? false)
+        XCTAssertEqual(adObject["hb_bidder"] as? String, "Test-Bidder-1")
+        XCTAssertEqual(resultCode, expected)
+    }
+    
+    //forceSdkToChooseWinner + Native Format Winner = Contains Targeting Info
+    func testForcedWinnerAndWinningBidNativeFormat() {
+        //given
+        Targeting.shared.forceSdkToChooseWinner = true
+        
+        let expected = ResultCode.prebidDemandFetchSuccess
+        
+        let adUnit = AdUnit(configId: "138c4d03-0efb-4498-9dc6-cb5a9acb2ea4", size: CGSize(width: 300, height: 250), adFormats: [.native])
+        //This needs to after AdUnit init as the AdUnit enables this value.
+        //We need to disabled to not look for cache id for winning bid
+        SellwildPrebid.shared.useCacheForReportingWithRenderingAPI = false
+        let adObject = NSMutableDictionary()
+        let rawWinningBid = BidResponseTransformer.makeNativeValidResponse(bidPrice: 0.75)
+        let jsonDict = rawWinningBid.jsonDict
+        let bidResponse = BidResponse(jsonDictionary: jsonDict ?? [:])
+        
+        //when
+        let resultCode = adUnit.setUp(adObject, with: bidResponse)
+        
+        //then
+        XCTAssertNotNil(bidResponse.targetingInfo?[PrebidLocalCacheIdKey])
+        XCTAssertTrue((adObject.allKeys as? [String])?.contains(PrebidLocalCacheIdKey) ?? false)
+        XCTAssertTrue((adObject.allKeys as? [String])?.contains("hb_bidder") ?? false)
+        XCTAssertEqual(resultCode, expected)
+    }
+    
+    //Don't forceSdkToChooseWinner + Native Format Winner = Contains Targeting Info
+    func testNonForcedWinnerAndWinningBidNativeFormat() {
+        //given
+        Targeting.shared.forceSdkToChooseWinner = false
+        
+        let expected = ResultCode.prebidDemandFetchSuccess
+        
+        let adUnit = AdUnit(configId: "138c4d03-0efb-4498-9dc6-cb5a9acb2ea4", size: CGSize(width: 300, height: 250), adFormats: [.native])
+        //This needs to after AdUnit init as the AdUnit enables this value.
+        //We need to disabled to not look for cache id for winning bid
+        SellwildPrebid.shared.useCacheForReportingWithRenderingAPI = false
+        let adObject = NSMutableDictionary()
+        let rawWinningBid = BidResponseTransformer.makeNativeValidResponse(bidPrice: 0.75)
+        let jsonDict = rawWinningBid.jsonDict
+        let bidResponse = BidResponse(jsonDictionary: jsonDict ?? [:])
+        
+        //when
+        let resultCode = adUnit.setUp(adObject, with: bidResponse)
+        
+        //then
+        XCTAssertNotNil(bidResponse.targetingInfo?[PrebidLocalCacheIdKey])
+        XCTAssertTrue((adObject.allKeys as? [String])?.contains(PrebidLocalCacheIdKey) ?? false)
+        XCTAssertTrue((adObject.allKeys as? [String])?.contains("hb_bidder") ?? false)
+        XCTAssertEqual(resultCode, expected)
+    }
+    
+    // A promoted runner-up is still delivered demand, so publishers gating on
+    // `resultCode == .prebidDemandFetchSuccess` must not drop it.
+    func testPromotedWinnerAfterFilteringReportsFetchSuccess() {
+        //given
+        Targeting.shared.forceSdkToChooseWinner = true
+
+        let adUnit = AdUnit(configId: "138c4d03-0efb-4498-9dc6-cb5a9acb2ea4", size: CGSize(width: 300, height: 250), adFormats: [.banner])
+        //This needs to after AdUnit init as the AdUnit enables this value.
+        SellwildPrebid.shared.useCacheForReportingWithRenderingAPI = false
+        let adObject = NSMutableDictionary()
+        let bidResponse = BidResponse(jsonDictionary: Self.topBidUncachedRunnerUpCachedResponse())
+
+        //when
+        XCTAssertEqual(bidResponse.removeBidsWithoutSuccessfulCache(), 1)
+        let resultCode = adUnit.setUp(adObject, with: bidResponse)
+
+        //then
+        XCTAssertTrue(bidResponse.topBidWasFiltered)
+        XCTAssertEqual(bidResponse.winningBid?.price, 0.10)
+        XCTAssertEqual(resultCode, .prebidDemandFetchSuccess)
+        XCTAssertTrue((adObject.allKeys as? [String])?.contains("hb_bidder_appnexus") ?? false)
+    }
+
+    func testBidInfoCarriesTopBidFilteredFlag() {
+        let filtered = BidResponse(jsonDictionary: Self.topBidUncachedRunnerUpCachedResponse())
+        filtered.removeBidsWithoutSuccessfulCache()
+
+        let filteredInfo = BidInfo.create(resultCode: .prebidDemandFetchSuccess, bidResponse: filtered)
+        XCTAssertTrue(filteredInfo.topBidFiltered)
+
+        let untouched = BidResponse(jsonDictionary: Self.topBidUncachedRunnerUpCachedResponse())
+        let untouchedInfo = BidInfo.create(resultCode: .prebidDemandFetchSuccess, bidResponse: untouched)
+        XCTAssertFalse(untouchedInfo.topBidFiltered)
+    }
+
+    /// PBS-designated winner (unsuffixed hb_* keys, no cache entry) plus a cached runner-up.
+    private static func topBidUncachedRunnerUpCachedResponse() -> [String : Any] {
+        let topBid: [String : Any] = [
+            "id": "top-bid-id",
+            "impid": "test-imp-id",
+            "price": 0.20,
+            "adm": "<html></html>",
+            "w": 300,
+            "h": 250,
+            "ext": [
+                "prebid": [
+                    "targeting": [
+                        "hb_bidder": "openx",
+                        "hb_pb": "0.20"
+                    ],
+                    "type": "banner"
+                ]
+            ]
+        ]
+
+        let runnerUpBid: [String : Any] = [
+            "id": "runner-up-bid-id",
+            "impid": "test-imp-id",
+            "price": 0.10,
+            "adm": "<html></html>",
+            "w": 300,
+            "h": 250,
+            "ext": [
+                "prebid": [
+                    "targeting": [
+                        "hb_bidder_appnexus": "appnexus",
+                        "hb_pb_appnexus": "0.10"
+                    ],
+                    "cache": [
+                        "bids": [
+                            "url": "https://prebid-cache/cache?uuid=runner-up-cache-id",
+                            "cacheId": "runner-up-cache-id"
+                        ]
+                    ],
+                    "type": "banner"
+                ]
+            ]
+        ]
+
+        return [
+            "id": "response-id",
+            "seatbid": [
+                [
+                    "bid": [topBid, runnerUpBid],
+                    "seat": "openx"
+                ]
+            ],
+            "cur": "USD"
+        ]
+    }
+
+    func testBidInfoCompletion() {
+        SellwildPrebid.shared.prebidServerAccountId = "test-account-id"
+        
+        defer {
+            SellwildPrebid.shared.prebidServerAccountId = ""
+        }
+        
+        guard let json = UtilitiesForTesting.loadFileAsDictFromBundle("sample_ortb_native_with_win_event.json") else {
+            XCTFail("Couldn't load `sample_ortb_native_with_win_event.json` file.")
+            return
+        }
+        
+        let bidRequester = MockSWPBMBidRequester(jsonDictionary: json)
+        let adUnit = AdUnit(bidRequester: bidRequester, configId: "test-config-id", size: CGSize.zero, adFormats: [])
+        
+        let expectation = expectation(description: "Fetch demand completed.")
+        adUnit.baseFetchDemand { bidInfo in
+            expectation.fulfill()
+            
+            XCTAssertEqual(bidInfo.resultCode, .prebidDemandFetchSuccess)
+            
+            XCTAssertNotNil(bidInfo.targetingKeywords)
+            XCTAssertNotNil(bidInfo.exp)
+            XCTAssertNotNil(bidInfo.nativeAdCacheId)
+            XCTAssertEqual(bidInfo.events[BidInfo.EVENT_WIN], "https://prebid.org/win",
+                           "The win event must come from `ext.prebid.events.win`.")
+            XCTAssertEqual(bidInfo.events[BidInfo.EVENT_IMP], "https://prebid.org/imp",
+                           "The imp event must come from `ext.prebid.events.imp`.")
+            XCTAssertFalse(bidInfo.events.isEmpty)
+        }
+        
+        waitForExpectations(timeout: 30.0)
+    }
+    
+    func testFetchDemandAutoRefresh() {
+        AdUnitSwizzleHelper.toggleCheckRefreshTime()
+        //given
+        let expectedFetchDemandCount = 2
+        let exception = expectation(description: "\(#function)")
+        exception.expectedFulfillmentCount = expectedFetchDemandCount
+        exception.assertForOverFulfill = false
+        
+        SellwildPrebid.shared.prebidServerAccountId = "1001"
+        let adUnit = BannerAdUnit(configId: "1001-1", size: CGSize(width: 300, height: 250))
+        adUnit.setAutoRefreshMillis(time: 800.0)
+        let testObject: AnyObject = () as AnyObject
+        
+        var fetchDemandCount = 0
+        
+        //when
+        adUnit.fetchDemand(adObject: testObject) { (code: ResultCode) in
+            fetchDemandCount += 1
+            exception.fulfill()
+        }
+        
+        waitForExpectations(timeout: 10, handler: nil)
+        AdUnitSwizzleHelper.toggleCheckRefreshTime()
+        
+        //then
+        XCTAssertEqual(expectedFetchDemandCount, fetchDemandCount)
+
+    }
+    
+    func testFetchDemandResumeAutoRefresh() {
+        AdUnitSwizzleHelper.toggleCheckRefreshTime()
+        //given
+        let expectedFetchDemandCount = 2
+        let exception = expectation(description: "\(#function)")
+        exception.expectedFulfillmentCount = expectedFetchDemandCount
+        exception.assertForOverFulfill = false
+        
+        SellwildPrebid.shared.prebidServerAccountId = "1001"
+        let adUnit = BannerAdUnit(configId: "1001-1", size: CGSize(width: 300, height: 250))
+        adUnit.setAutoRefreshMillis(time: 800.0)
+        let testObject: AnyObject = () as AnyObject
+        
+        var fetchDemandCount = 0
+        
+        //when
+        adUnit.fetchDemand(adObject: testObject) { (code: ResultCode) in
+            fetchDemandCount += 1
+            exception.fulfill()
+        }
+        
+        adUnit.stopAutoRefresh()
+        sleep(1)
+        adUnit.resumeAutoRefresh()
+        
+        waitForExpectations(timeout: 10, handler: nil)
+        AdUnitSwizzleHelper.toggleCheckRefreshTime()
+        
+        //then
+        XCTAssertEqual(expectedFetchDemandCount, fetchDemandCount)
+    }
+    
+    func testFetchDemandBidsAutoRefresh() {
+        AdUnitSwizzleHelper.toggleCheckRefreshTime()
+        //given
+        let expectedFetchDemandCount = 2
+        let exception = expectation(description: "\(#function)")
+        exception.expectedFulfillmentCount = expectedFetchDemandCount
+        exception.assertForOverFulfill = false
+        
+        SellwildPrebid.shared.prebidServerAccountId = "1001"
+        let adUnit = BannerAdUnit(configId: "1001-1", size: CGSize(width: 300, height: 250))
+        adUnit.setAutoRefreshMillis(time: 800.0)
+        
+        var fetchDemandCount = 0
+        
+        adUnit.fetchDemand { _ in
+            fetchDemandCount += 1
+            exception.fulfill()
+        }
+
+        waitForExpectations(timeout: 10, handler: nil)
+        AdUnitSwizzleHelper.toggleCheckRefreshTime()
+        
+        //then
+        XCTAssertEqual(expectedFetchDemandCount, fetchDemandCount)
+    }
+    
+    func testFetchDemandBidsAutoRefreshWithSimilarGlobalTimeout() {
+        AdUnitSwizzleHelper.toggleCheckRefreshTime()
+        //given
+        let expectedFetchDemandCount = 2
+        let exception = expectation(description: "\(#function)")
+        exception.expectedFulfillmentCount = expectedFetchDemandCount
+        exception.assertForOverFulfill = false
+        
+        guard let json = UtilitiesForTesting.loadFileAsDictFromBundle("sample_ortb_native_with_win_event.json") else {
+            XCTFail("Couldn't load `sample_ortb_native_with_win_event.json` file.")
+            return
+        }
+        
+        SellwildPrebid.shared.timeoutMillis = 800
+        SellwildPrebid.shared.prebidServerAccountId = "1001"
+        
+        let bidRequester = MockSWPBMBidRequester(jsonDictionary: json)
+        let adUnit = AdUnit(bidRequester: bidRequester, configId: "1001-1", size: .zero, adFormats: [])
+        adUnit.setAutoRefreshMillis(time: 800)
+        
+        var fetchDemandCount = 0
+        
+        //when
+        adUnit.fetchDemand(completionBidInfo: { bid in
+            XCTAssertNotEqual(bid.resultCode, .prebidDemandTimedOut)
+            fetchDemandCount += 1
+            exception.fulfill()
+        })
+
+        waitForExpectations(timeout: 10, handler: nil)
+        AdUnitSwizzleHelper.toggleCheckRefreshTime()
+        
+        //then
+        XCTAssertEqual(expectedFetchDemandCount, fetchDemandCount)
+    }
+
+    func testSetAutoRefreshMillis() {
+        //given
+        let adUnit = BannerAdUnit(configId: "1001-1", size: CGSize(width: 300, height: 250))
+        
+        //when
+        adUnit.setAutoRefreshMillis(time: 30_000)
+        
+        //then
+        XCTAssertNotNil(adUnit.dispatcher)
+    }
+
+    func testSetAutoRefreshMillisSmall() {
+        //given
+        let adUnit = BannerAdUnit(configId: "1001-1", size: CGSize(width: 300, height: 250))
+        
+        //when
+        adUnit.setAutoRefreshMillis(time: 29_000)
+        
+        //then
+        XCTAssertNil(adUnit.dispatcher)
+    }
+    
+    func testStopAutoRefresh() {
+        //given
+        let adUnit = BannerAdUnit(configId: "1001-1", size: CGSize(width: 300, height: 250))
+        
+        //when
+        adUnit.setAutoRefreshMillis(time: 30_000)
+        adUnit.stopDispatcher()
+        
+        //then
+        XCTAssertNil(adUnit.dispatcher?.timer)
+    }
+        
+    func testAdUnitSetAdPosition() {
+        let adUnit = AdUnit(
+            configId: "test",
+            size: CGSize(width: 300, height: 250),
+            adFormats: [.banner, .video]
+        )
+        
+        let adUnitConfig = adUnit.adUnitConfig
+        
+        adUnit.adPosition = .header
+        
+        XCTAssertEqual(adUnit.adPosition, adUnitConfig.adPosition)
+        XCTAssertEqual(adUnitConfig.adPosition, .header)
+        
+        adUnit.adPosition = .footer
+        
+        XCTAssertEqual(adUnit.adPosition, adUnitConfig.adPosition)
+        XCTAssertEqual(adUnitConfig.adPosition, .footer)
+    }
+
+    // MARK: - A late response after a timeout and a retry
+    
+    func testLateErrorDoesNotCompleteTimedOutFetchAgain() {
+        let bidRequester = MockDeferredBidRequester()
+        let adUnit = AdUnit(bidRequester: bidRequester, configId: "test-config-id", size: .zero, adFormats: [])
+        
+        withExtendedLifetime(adUnit) {
+            let results = timeOutThenRetryAtOnce(adUnit)
+            
+            bidRequester.respond(with: nil, error: NSError(domain: NSURLErrorDomain, code: NSURLErrorNetworkConnectionLost))
+            drainMainQueue()
+            
+            XCTAssertEqual(results.first, [.prebidDemandTimedOut])
+            XCTAssertEqual(results.second, [.prebidInternalSDKError])
+        }
+    }
+    
+    func testLateBidDoesNotCompleteTimedOutFetchAgain() {
+        guard let json = UtilitiesForTesting.loadFileAsDictFromBundle("sample_ortb_native_with_win_event.json") else {
+            return XCTFail("Couldn't load `sample_ortb_native_with_win_event.json` file.")
+        }
+        
+        let bidRequester = MockDeferredBidRequester()
+        let adUnit = AdUnit(bidRequester: bidRequester, configId: "test-config-id", size: .zero, adFormats: [])
+        
+        withExtendedLifetime(adUnit) {
+            let results = timeOutThenRetryAtOnce(adUnit)
+            
+            bidRequester.respond(with: BidResponse(jsonDictionary: json), error: nil)
+            drainMainQueue()
+            
+            XCTAssertEqual(results.first, [.prebidDemandTimedOut])
+            XCTAssertEqual(results.second, [.prebidInternalSDKError])
+        }
+    }
+    
+    // MARK: - Private Methods
+    
+    /// The result codes each fetch completed with, one per call.
+    private final class FetchResults {
+        var first: [ResultCode] = []
+        var second: [ResultCode] = []
+    }
+    
+    /// Lets the first fetch time out, then fetches again at once. The retry fails, as the first
+    /// request is still out, and the test then decides how that request answers.
+    private func timeOutThenRetryAtOnce(_ adUnit: AdUnit) -> FetchResults {
+        let accountId = SellwildPrebid.shared.prebidServerAccountId
+        addTeardownBlock {
+            SellwildPrebid.shared.prebidServerAccountId = accountId
+        }
+        SellwildPrebid.shared.prebidServerAccountId = "test-account-id"
+        SellwildPrebid.shared.timeoutMillis = 100
+        
+        let results = FetchResults()
+        let firstCompleted = expectation(description: "first fetch completed")
+        let secondCompleted = expectation(description: "second fetch completed")
+        // The result arrays count the calls; a repeated call must fail an assertion, not the run
+        firstCompleted.assertForOverFulfill = false
+        secondCompleted.assertForOverFulfill = false
+        
+        adUnit.fetchDemand(completionBidInfo: { bidInfo in
+            results.first.append(bidInfo.resultCode)
+            firstCompleted.fulfill()
+        })
+        wait(for: [firstCompleted], timeout: 2)
+        
+        adUnit.fetchDemand(completionBidInfo: { bidInfo in
+            results.second.append(bidInfo.resultCode)
+            secondCompleted.fulfill()
+        })
+        wait(for: [secondCompleted], timeout: 1)
+        
+        return results
+    }
+}
