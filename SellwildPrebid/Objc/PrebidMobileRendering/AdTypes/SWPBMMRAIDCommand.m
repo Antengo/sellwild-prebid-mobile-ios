@@ -14,7 +14,6 @@
  */
 
 #import "SWPBMMRAIDCommand.h"
-#import "NSString+SWPBMExtensions.h"
 
 #import "SWSwiftImport.h"
 

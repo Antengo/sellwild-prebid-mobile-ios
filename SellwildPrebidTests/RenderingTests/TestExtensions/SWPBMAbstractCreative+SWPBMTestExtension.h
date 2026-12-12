@@ -16,6 +16,7 @@
 #import "SWPBMAbstractCreative.h"
 #import "SWPBMSafariVCOpener.h"
 
+@class SKStoreProductViewController;
 @protocol SWPBMThreadProtocol;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -23,6 +24,8 @@ NS_ASSUME_NONNULL_BEGIN
 @interface SWPBMAbstractCreative_Objc (SWPBMTestExpose)
 
 @property (nonatomic, strong, nullable) SWPBMSafariVCOpener * safariOpener;
+@property (nonatomic, copy, nullable) SWPBMVoidBlock skStoreProductViewControllerExitBlock;
+@property (nonatomic, strong, nullable) id<SWPBMModalState> pendingModalStatePop;
 
 - (instancetype)init NS_UNAVAILABLE;
 - (instancetype)initWithCreativeModel:(SWPBMCreativeModel *)creativeModel
@@ -33,6 +36,12 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)handleNormalClickthrough:(NSURL *)url
                 sdkConfiguration:(SellwildPrebid *)sdkConfiguration
                           onExit:(SWPBMVoidBlock)onClickthroughExitBlock;
+
+- (BOOL)handleProductClickthrough:(NSURL *)url
+                    productParams:(NSDictionary<NSString *, id> *)productParams
+                           onExit:(SWPBMVoidBlock)onClickthroughExitBlock;
+
+- (void)productViewControllerDidFinish:(SKStoreProductViewController *)viewController;
 
 - (void)modalManagerDidFinishPop:(id<SWPBMModalState>)state;
 - (void)modalManagerDidLeaveApp:(id<SWPBMModalState>)state;

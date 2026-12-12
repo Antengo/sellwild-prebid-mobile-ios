@@ -13,12 +13,12 @@
   limitations under the License.
   */
 
-@protocol PrebidServerConnectionProtocol;
+@protocol SWPBPrebidServerConnectionProtocol;
 
-@interface MediationInterstitialAdUnit ()
+@interface SWPBMediationInterstitialAdUnit ()
 - (void)fetchDemandWithObject:(NSObject *)adObject
-                   connection:(id<PrebidServerConnectionProtocol>)connection
+                   connection:(id<SWPBPrebidServerConnectionProtocol>)connection
              sdkConfiguration:(SellwildPrebid *)sdkConfiguration
-                    targeting:(Targeting *)targeting
-                   completion:(void (^)(ResultCode))completion;
+                    targeting:(SWPBTargeting *)targeting
+                   completion:(void (^)(SWPBResultCode))completion;
 @end

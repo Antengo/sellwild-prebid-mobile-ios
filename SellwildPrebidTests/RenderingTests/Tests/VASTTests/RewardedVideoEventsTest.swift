@@ -18,7 +18,7 @@ import Foundation
 import XCTest
 import CoreFoundation
 
-@testable @_spi(SWPBMInternal) import SellwildPrebid
+@_spi(SWPBMInternal) @testable import SellwildPrebid
 
 class RewardedVideoEventsTest : XCTestCase, CreativeViewDelegate {
     

@@ -17,7 +17,6 @@
 #import "SWPBMAdRequesterVAST.h"
 #import "SWPBMConstants.h"
 #import "SWPBMMacros.h"
-#import "SWPBMURLComponents.h"
 #import "SWPBMVastAdsBuilder.h"
 #import "SWPBMVastRequester.h"
 #import "SWLog+Extensions.h"

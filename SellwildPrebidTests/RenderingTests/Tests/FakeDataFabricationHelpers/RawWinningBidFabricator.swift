@@ -15,7 +15,7 @@
 
 import Foundation
 
-@testable @_spi(SWPBMInternal) import SellwildPrebid
+@_spi(SWPBMInternal) @testable import SellwildPrebid
 
 public class RawWinningBidFabricator {
     static func makeRawWinningBid(price: Double?, bidder: String?, cacheID: String?) -> ORTBBid<ORTBBidExt> {

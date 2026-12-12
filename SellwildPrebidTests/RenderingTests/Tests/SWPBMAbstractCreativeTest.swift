@@ -14,8 +14,9 @@
  */
 
 import XCTest
+import StoreKit
 
-@testable @_spi(SWPBMInternal) import SellwildPrebid
+@_spi(SWPBMInternal) @testable import SellwildPrebid
 
 class SWPBMAbstractCreativeTest: XCTestCase, CreativeResolutionDelegate {
     
@@ -106,5 +107,105 @@ class SWPBMAbstractCreativeTest: XCTestCase, CreativeResolutionDelegate {
         logToFile = .init()
         self.swpbmAbstractCreative.createOpenMeasurementSession()
         UtilitiesForTesting.checkLogContains("Abstract function called")
+    }
+
+    //MARK - SKStoreProductViewControllerDelegate
+
+    func testProductViewControllerDidFinish_notifiesDelegateAndCallsExitBlockOnce() {
+        let delegate = MockCreativeViewDelegate()
+        swpbmAbstractCreative.creativeViewDelegate = delegate
+
+        var clickthroughDidCloseCount = 0
+        delegate.creativeClickthroughDidCloseHandler = { _ in
+            clickthroughDidCloseCount += 1
+        }
+
+        var exitBlockCount = 0
+        swpbmAbstractCreative.skStoreProductViewControllerExitBlock = {
+            exitBlockCount += 1
+        }
+
+        swpbmAbstractCreative.clickthroughVisible = true
+
+        let skadnController = SKStoreProductViewController()
+        swpbmAbstractCreative.productViewControllerDidFinish(skadnController)
+
+        XCTAssertEqual(clickthroughDidCloseCount, 1)
+        XCTAssertFalse(swpbmAbstractCreative.clickthroughVisible)
+        XCTAssertEqual(exitBlockCount, 1)
+        XCTAssertNil(swpbmAbstractCreative.skStoreProductViewControllerExitBlock,
+                     "Exit block should be released after being called")
+
+        // A repeated delegate callback must not fire the exit block again
+        swpbmAbstractCreative.productViewControllerDidFinish(skadnController)
+        XCTAssertEqual(clickthroughDidCloseCount, 1)
+        XCTAssertEqual(exitBlockCount, 1)
+    }
+
+    func testProductViewControllerDidFinish_completesDeferredCloseWhenClickthroughFlagConsumed() {
+        logToFile = .init()
+
+        let delegate = MockCreativeViewDelegate()
+        swpbmAbstractCreative.creativeViewDelegate = delegate
+
+        var clickthroughDidCloseCount = 0
+        delegate.creativeClickthroughDidCloseHandler = { _ in
+            clickthroughDidCloseCount += 1
+        }
+
+        swpbmAbstractCreative.clickthroughVisible = false
+        swpbmAbstractCreative.pendingModalStatePop = Factory.createModalState(
+            view: SWPBMWebView(),
+            adConfiguration: AdConfiguration(),
+            displayProperties: InterstitialDisplayProperties())
+
+        let skadnController = SKStoreProductViewController()
+        swpbmAbstractCreative.productViewControllerDidFinish(skadnController)
+
+        XCTAssertEqual(clickthroughDidCloseCount, 0)
+        XCTAssertNil(swpbmAbstractCreative.pendingModalStatePop)
+        UtilitiesForTesting.checkLogContains(msgAbstractFunctionCalled)
+    }
+
+    func testHandleProductClickthrough_presentsOnTopmostViewController() {
+        let rootVC = MockPresentedViewController()
+        let modalVC = MockPresentedViewController()
+        rootVC.presentVC = modalVC
+
+        swpbmAbstractCreative.viewControllerForPresentingModals = rootVC
+
+        let handled = swpbmAbstractCreative.handleProductClickthrough(
+            URL(string: "https://example.com")!,
+            productParams: [SKStoreProductParameterITunesItemIdentifier: "12345"],
+            onExit: {}
+        )
+
+        XCTAssertTrue(handled)
+        XCTAssertNotNil(swpbmAbstractCreative.skStoreProductViewControllerExitBlock)
+
+        let presentationExpectation = expectation(description: "SKStoreProductViewController presented from topmost view controller")
+        DispatchQueue.main.async {
+            XCTAssertTrue(modalVC.presentVC is SKStoreProductViewController)
+            XCTAssertTrue(rootVC.presentVC === modalVC,
+                          "Already presented view controller should not be replaced")
+            XCTAssertTrue(self.swpbmAbstractCreative.clickthroughVisible)
+            presentationExpectation.fulfill()
+        }
+        waitForExpectations(timeout: 4)
+    }
+
+    func testHandleProductClickthrough_withoutViewController_returnsFalse() {
+        logToFile = .init()
+
+        swpbmAbstractCreative.viewControllerForPresentingModals = nil
+
+        let handled = swpbmAbstractCreative.handleProductClickthrough(
+            URL(string: "https://example.com")!,
+            productParams: [SKStoreProductParameterITunesItemIdentifier: "12345"],
+            onExit: {}
+        )
+
+        XCTAssertFalse(handled)
+        XCTAssertNil(swpbmAbstractCreative.skStoreProductViewControllerExitBlock)
     }
 }

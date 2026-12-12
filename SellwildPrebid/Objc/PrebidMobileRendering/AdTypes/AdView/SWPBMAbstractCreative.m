@@ -16,12 +16,11 @@
 #import <StoreKit/SKStoreProductViewController.h>
 #import <WebKit/WebKit.h>
 
+#import "SWPBMConstants.h"
 #import "SWPBMAbstractCreative+Protected.h"
 #import "SWPBMAbstractCreative.h"
 #import "SWPBMSafariVCOpener.h"
 #import "SWPBMDeepLinkPlusHelper.h"
-#import "SWPBMFunctions+Private.h"
-#import "SWPBMFunctions.h"
 #import "SWPBMMacros.h"
 #import "SWPBMModalState.h"
 #import "SWPBMOpenMeasurementSession.h"
@@ -36,7 +35,11 @@
 
 @property (nonatomic, weak, readwrite) id<SWPBMTransaction> transaction;
 @property (nonatomic, strong, readwrite) SWPBMEventManager *eventManager;
+
 @property (nonatomic, copy, nullable, readwrite) SWPBMVoidBlock dismissInterstitialModalState;
+@property (nonatomic, copy, nullable) SWPBMVoidBlock skStoreProductViewControllerExitBlock;
+
+@property (nonatomic, strong, nullable) id<SWPBMModalState> pendingModalStatePop;
 
 @property (nonatomic, assign) BOOL adWasShown;
 
@@ -191,7 +194,7 @@
     
     displayProperties.closeDelayLeft = displayProperties.closeDelay;
     
-    //Create ModalState and push
+    //Create SWPBMModalState and push
 
     @weakify(self);
     id<SWPBMModalState> state = [SWPBMFactory createModalStateWithView:containerView
@@ -200,7 +203,11 @@
                                                 onStatePopFinished:^(id<SWPBMModalState> _Nonnull poppedState) {
         @strongify(self);
         if (!self) { return; }
-        
+
+        if (self.skStoreProductViewControllerExitBlock) {
+            self.pendingModalStatePop = poppedState;
+        }
+
         [self modalManagerDidFinishPop:poppedState];
     } onStateHasLeftApp:^(id<SWPBMModalState> _Nonnull leavingState) {
         @strongify(self);
@@ -383,15 +390,18 @@
     }
     
     if (@available(iOS 14, *)) {
-        
-        if (self.viewControllerForPresentingModals.presentedViewController) {
-            [self.viewControllerForPresentingModals.presentedViewController dismissViewControllerAnimated:YES completion:nil];
-        }
-        
+        self.skStoreProductViewControllerExitBlock = onClickthroughExitBlock;
+
         dispatch_async(dispatch_get_main_queue(), ^{
+            UIViewController *presentingController = self.viewControllerForPresentingModals;
+            while (presentingController.presentedViewController) {
+                presentingController = presentingController.presentedViewController;
+            }
+
             SKStoreProductViewController *skadnController = [SKStoreProductViewController new];
             skadnController.delegate = self;
-            [self.viewControllerForPresentingModals presentViewController:skadnController animated:YES completion:nil];
+            self.clickthroughVisible = YES;
+            [presentingController presentViewController:skadnController animated:YES completion:nil];
             [skadnController loadProductWithParameters:productParams completionBlock:^(BOOL result, NSError *error) {
                 if (error) {
                     SWPBMLogError(@"Error presenting a product: %@", error.localizedDescription);
@@ -401,10 +411,6 @@
     }
 
     return YES;
-}
-
-- (void)productViewControllerDidFinish:(SKStoreProductViewController *)viewController {
-    [self.creativeViewDelegate creativeClickthroughDidClose:self];
 }
 
 // Helper methods for resolution success & failure
@@ -478,6 +484,25 @@
 
 - (void)modalManagerDidLeaveApp:(id<SWPBMModalState>)state {
     SWPBMLogError(@"Abstract function called");
+}
+
+#pragma mark - SKStoreProductViewControllerDelegate
+
+- (void)productViewControllerDidFinish:(SKStoreProductViewController *)viewController {
+    id<SWPBMModalState> pendingStatePop = self.pendingModalStatePop;
+    self.pendingModalStatePop = nil;
+
+    if (self.clickthroughVisible) {
+        self.clickthroughVisible = NO;
+        [self.creativeViewDelegate creativeClickthroughDidClose:self];
+    } else if (pendingStatePop) {
+        [self modalManagerDidFinishPop:pendingStatePop];
+    }
+
+    if (self.skStoreProductViewControllerExitBlock) {
+        self.skStoreProductViewControllerExitBlock();
+        self.skStoreProductViewControllerExitBlock = nil;
+    }
 }
 
 #pragma mark - Open Measurement

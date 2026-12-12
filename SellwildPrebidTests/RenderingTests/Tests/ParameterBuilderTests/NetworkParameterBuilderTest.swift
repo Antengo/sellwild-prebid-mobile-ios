@@ -26,7 +26,7 @@ class NetworkParameterBuilderTest : XCTestCase {
         let mockCTTelephonyNetworkInfo = MockCTTelephonyNetworkInfo()
         let mockReachability = MockReachability.shared
         let networkParameterBuilder = NetworkParameterBuilder(ctTelephonyNetworkInfo:mockCTTelephonyNetworkInfo, reachability: mockReachability)
-        let bidRequest = SWPBMORTBBidRequest()
+        let bidRequest = ORTBBidRequest()
         
         networkParameterBuilder.build(bidRequest)
         

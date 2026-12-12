@@ -25,7 +25,6 @@
 
 @class SWPBTargeting;
 @protocol SWPBMAbstractCreative;
-@class SWPBMTouchDownRecognizer;
 @protocol SWPBMViewExposure;
 @class SWPBMLocationManager;
 @class SWPBMCreativeModel;
@@ -56,7 +55,7 @@ typedef NS_ENUM(NSInteger, SWPBMWebViewState) {
 @property (nonatomic, weak, nullable) NSBundle *bundle;
 @property (nonatomic, weak, nullable) id<SWPBMWebViewDelegate> delegate;
 @property (nonatomic, weak, nullable) id<SWPBMExposureChangeDelegate> exposureDelegate;
-@property (nonatomic, strong) SWPBMTouchDownRecognizer *tapdownGestureRecognizer;
+@property (nonatomic, strong) UITapGestureRecognizer *tapGestureRecognizer;
 
 @property (nonatomic) SWPBMMRAIDState *mraidState;
 @property (nonatomic, assign, readonly) SWPBMWebViewState state;

@@ -21,7 +21,7 @@
 
 @property (nonatomic, assign, readwrite) SWPBMWebViewState state;
 
-@property (nonatomic, strong, nullable) PrebidJSLibraryManager *libraryManager;
+@property (nonatomic, strong, nullable) SWPBPrebidJSLibraryManager *libraryManager;
 
 - (void)loadHTML:(nonnull NSString *)html
          baseURL:(nullable NSURL *)baseURL

@@ -3,9 +3,9 @@ cd scripts/
 fi
 
 # Flags:
-# --latest:             run tests only for the latest iOS.
-#                       It is needed for the GitHub Actions builds.
-#                       Do not use this flag locally to keep everything updated.
+# --latest:             accepted for backward compatibility; it used to skip a sanity test on the
+#                       oldest supported iOS (13). That run was removed when the minimum became
+#                       iOS 15, since Xcode 27 hosts cannot run an iOS 15 simulator runtime.
 # --quick:              run only quick set of tests for PR.
 #                       It is needed for the GitHub Actions builds on every PR to avoid running all tests.
 
@@ -40,35 +40,28 @@ echo -e "\n\n${GREEN}INSTALL PODS${NC}\n\n"
 
 cd ..
 
-export PATH="/Users/distiller/.gem/ruby/2.7.0/bin:$PATH"
-gem install cocoapods
+if ! command -v pod >/dev/null 2>&1; then
+    echo "CocoaPods is required but 'pod' was not found on PATH." >&2
+    echo "GitHub Actions 'macos-26' ships it preinstalled; install it locally with 'brew install cocoapods'." >&2
+    exit 1
+fi
+
 pod install --repo-update
 
 echo -e "\n\n${GREEN}RUN PREBID MOBILE TESTS${NC}\n\n"
 
 echo -e "\n${GREEN}Creating simulator${NC} \n"
-xcrun simctl create iPhone-16-Pro-PrebidMobile com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro
+# Remove any leftover simulator from a previous interrupted run so `create` doesn't fail.
+xcrun simctl delete iPhone-17-Pro-PrebidMobile 2>/dev/null || true
+xcrun simctl create iPhone-17-Pro-PrebidMobile com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro
 
 if [ "$run_only_PR_tests" != "YES" ]; then
     echo -e "\n${GREEN}Clean build\n"
-    xcodebuild clean build
-fi
-
-if [ "$run_only_with_latest_ios" != "YES" ]
-then
- echo -e "\n${GREEN}Running some unit tests for iOS 13${NC} \n"
- xcodebuild test \
-    -workspace PrebidMobile.xcworkspace \
-    -scheme "PrebidMobileTests" \
-    -destination 'platform=iOS Simulator,name=iPhone 11 Pro Max,OS=13.7' \
-    -only-testing PrebidMobileTests/RequestBuilderTests/testPostData
-
- if [[ ${PIPESTATUS[0]} == 0 ]]; then
-     echo "✅ unit tests for iOS 13 Passed"
- else
-     echo "🔴 unit tests for iOS 13 Failed"
-     exit 1
- fi
+    xcodebuild clean build \
+        -workspace PrebidMobile.xcworkspace \
+        -scheme PrebidMobileTests \
+        -sdk iphonesimulator \
+        -destination 'platform=iOS Simulator,name=iPhone-17-Pro-PrebidMobile,OS=latest'
 fi
 
 TESTPLAN=""
@@ -86,21 +79,22 @@ xcodebuild \
     -scheme PrebidMobileTests \
     -sdk iphonesimulator \
     -configuration Debug \
-    -destination 'platform=iOS Simulator,name=iPhone-16-Pro-PrebidMobile,OS=latest' \
+    -destination 'platform=iOS Simulator,name=iPhone-17-Pro-PrebidMobile,OS=latest' \
     -destination-timeout 60 \
     build-for-testing
 
+TEST_STATUS=0
 xcodebuild \
     -workspace PrebidMobile.xcworkspace \
     -scheme PrebidMobileTests \
     -sdk iphonesimulator \
     -testPlan "${TESTPLAN}" \
-    -destination 'platform=iOS Simulator,name=iPhone-16-Pro-PrebidMobile,OS=latest' \
+    -destination 'platform=iOS Simulator,name=iPhone-17-Pro-PrebidMobile,OS=latest' \
     -destination-timeout 60 \
     -retry-tests-on-failure \
-    test-without-building
+    test-without-building || TEST_STATUS=$?
 
-if [[ ${PIPESTATUS[0]} == 0 ]]; then
+if [[ ${TEST_STATUS} == 0 ]]; then
     echo "✅ PrebidMobile Unit Tests Passed"
 else
     echo "🔴 PrebidMobile Unit Tests Failed"
@@ -108,7 +102,7 @@ else
 fi
 
 echo -e "\n${GREEN}Removing simulator${NC} \n"
-xcrun simctl delete iPhone-16-Pro-PrebidMobile
+xcrun simctl delete iPhone-17-Pro-PrebidMobile
 
 # echo -e "\n${GREEN}Running swiftlint tests${NC} \n"
 # swiftlint --config .swiftlint.yml

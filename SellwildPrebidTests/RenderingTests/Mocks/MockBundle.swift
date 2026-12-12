@@ -18,11 +18,12 @@ import Foundation
 
 @testable import SellwildPrebid
 
-class MockBundle: SWPBMBundleProtocol {
+class MockBundle: BundleProtocol {
     var mockBundleIdentifier: String? = "Mock.Bundle.Identifier"
     var mockBundleName: String? = "MockBundleName"
     var mockBundleDisplayName: String? = "MockBundleDisplayName"
     var mockShouldNilInfoDictionary = false
+    var mockSKAdNetworkItems: [[String: Any]]?
     
     var bundleIdentifier: String? {
         get {
@@ -38,14 +39,18 @@ class MockBundle: SWPBMBundleProtocol {
         var dict = [String: Any]()
         
         if let mockBundleName = mockBundleName {
-            dict[SWPBMAppInfoParameterBuilder.bundleNameKey] = mockBundleName
+            dict[AppInfoParameterBuilder.bundleNameKey] = mockBundleName
             
         }
         
         if let mockBundleDisplayName = mockBundleDisplayName {
-            dict[SWPBMAppInfoParameterBuilder.bundleDisplayNameKey] = mockBundleDisplayName
+            dict[AppInfoParameterBuilder.bundleDisplayNameKey] = mockBundleDisplayName
         }
-        
+
+        if let mockSKAdNetworkItems = mockSKAdNetworkItems {
+            dict[SKAdNetworksParameterBuilder.SKAdNetworkItemsKey] = mockSKAdNetworkItems
+        }
+
         return dict
     }
 }

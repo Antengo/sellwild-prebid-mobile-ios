@@ -7,7 +7,7 @@
 //
 
 import XCTest
-@testable @_spi(SWPBMInternal) import SellwildPrebid
+@_spi(SWPBMInternal) @testable import SellwildPrebid
 
 final class SafariOpenerTests: XCTestCase {
 

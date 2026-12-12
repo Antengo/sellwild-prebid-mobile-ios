@@ -16,7 +16,7 @@
 
 import Foundation
 import XCTest
-@testable @_spi(SWPBMInternal) import SellwildPrebid
+@_spi(SWPBMInternal) @testable import SellwildPrebid
 
 class SWPBMViewExposureCheckerSystemUITests: XCTestCase {
     
@@ -48,7 +48,7 @@ class SWPBMViewExposureCheckerSystemUITests: XCTestCase {
         
         viewController.view.layoutIfNeeded()
         
-        let exposure = SWPBMViewExposureChecker.exposure(of: adView)
+        let exposure = ViewExposureChecker.exposure(of: adView)
         
         XCTAssertGreaterThan(exposure.exposureFactor, 0.95)
     }
@@ -60,7 +60,7 @@ class SWPBMViewExposureCheckerSystemUITests: XCTestCase {
         
         viewController.view.layoutIfNeeded()
         
-        let checker = SWPBMViewExposureChecker(view: adView)
+        let checker = ViewExposureChecker(view: adView)
         let exposure = checker.exposure
         
         XCTAssertGreaterThan(exposure.exposureFactor, 0.95)
@@ -73,8 +73,8 @@ class SWPBMViewExposureCheckerSystemUITests: XCTestCase {
         
         viewController.view.layoutIfNeeded()
         
-        let classMethodExposure = SWPBMViewExposureChecker.exposure(of: adView)
-        let instanceChecker = SWPBMViewExposureChecker(view: adView)
+        let classMethodExposure = ViewExposureChecker.exposure(of: adView)
+        let instanceChecker = ViewExposureChecker(view: adView)
         let instanceExposure = instanceChecker.exposure
         
         XCTAssertEqual(classMethodExposure.exposureFactor, instanceExposure.exposureFactor, accuracy: 0.001)
@@ -346,12 +346,12 @@ class SWPBMViewExposureCheckerSystemUITests: XCTestCase {
     // MARK: - Helper Methods
     
     private func calculateExposure(for view: UIView) -> CGFloat {
-        let exposure = SWPBMViewExposureChecker.exposure(of: view)
+        let exposure = ViewExposureChecker.exposure(of: view)
         return CGFloat(exposure.exposureFactor)
     }
     
     private func calculateExposureWithChecker(for view: UIView) -> CGFloat {
-        let checker = SWPBMViewExposureChecker(view: view)
+        let checker = ViewExposureChecker(view: view)
         return CGFloat(checker.exposure.exposureFactor)
     }
 }

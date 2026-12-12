@@ -14,6 +14,7 @@
   */
 
 import XCTest
+@testable import SellwildPrebid
 
 // MARK: Test Properties
 
@@ -31,7 +32,7 @@ class SWPBMORTBParameterBuilderTest: XCTestCase {
     }
     
     func testAppendBuilderParameters() {
-        let res = SWPBMORTBParameterBuilder.buildOpenRTB(for: [:])!
+        let res = ORTBParameterBuilder.buildOpenRTB(for: [:])
         
         XCTAssertEqual(res.keys.count, 1)
         XCTAssertNotNil(res["openrtb"])
@@ -41,8 +42,10 @@ class SWPBMORTBParameterBuilderTest: XCTestCase {
         logToFile = .init()
         
         class Dummy {}
-        SWPBMORTBParameterBuilder.buildOpenRTB(for: ["key": Dummy()])
-        
+        let res = ORTBParameterBuilder.buildOpenRTB(for: ["key": Dummy()])
+
+        XCTAssert(res.isEmpty)
+
         let log = Log.getLogFileAsString() ?? ""
         XCTAssert(log.contains(errorMessage))
     }

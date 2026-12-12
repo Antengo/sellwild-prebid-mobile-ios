@@ -28,7 +28,7 @@ class SWPBMUserConsentParameterBuilderTest: XCTestCase {
     }
     
     func testInit() {
-        let builder = SWPBMUserConsentParameterBuilder()
+        let builder = UserConsentParameterBuilder()
         XCTAssertNotNil(builder)
     }
     
@@ -36,9 +36,9 @@ class SWPBMUserConsentParameterBuilderTest: XCTestCase {
         UserConsentDataManager.shared.subjectToGDPR = false
         UserConsentDataManager.shared.gdprConsentString = "consentstring"
         
-        let builder = SWPBMUserConsentParameterBuilder()
+        let builder = UserConsentParameterBuilder()
         
-        let bidRequest = SWPBMORTBBidRequest()
+        let bidRequest = ORTBBidRequest()
         builder.build(bidRequest)
         
         XCTAssertEqual(bidRequest.regs.ext?["gdpr"] as? Int, 0)
@@ -49,9 +49,9 @@ class SWPBMUserConsentParameterBuilderTest: XCTestCase {
         UserConsentDataManager.shared.subjectToGDPR = true
         UserConsentDataManager.shared.gdprConsentString = "differentconsentstring"
         
-        let builder = SWPBMUserConsentParameterBuilder()
+        let builder = UserConsentParameterBuilder()
         
-        let bidRequest = SWPBMORTBBidRequest()
+        let bidRequest = ORTBBidRequest()
         builder.build(bidRequest)
         
         XCTAssertEqual(bidRequest.regs.ext?["gdpr"] as? Int, 1)

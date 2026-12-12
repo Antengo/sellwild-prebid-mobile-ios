@@ -16,9 +16,9 @@
 import Foundation
 import XCTest
 
-@testable import SellwildPrebid
+@_spi(SWPBMInternal) @testable import SellwildPrebid
 
-class SWPBMORTBAbstractTest : XCTestCase {
+class ORTBAbstractTest : XCTestCase {
     
     private var sdkVersion: String {
         let infoDic = Bundle(for: BannerView.self).infoDictionary
@@ -26,7 +26,7 @@ class SWPBMORTBAbstractTest : XCTestCase {
     }
     
     private var omidVersion: String {
-        return SWPBMFunctions.sdkVersion();
+        return Functions.sdkVersion;
     }
     
     private let userAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 13_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 OpenXSDK/\(SellwildPrebid.shared.version)"
@@ -38,61 +38,104 @@ class SWPBMORTBAbstractTest : XCTestCase {
         super.tearDown()
     }
     
-    //Check default values of all objects decending from SWPBMORTBAbstract
+    //Check default values of all ORTB request objects
     func testDefaultToJsonString() {
         
-        codeAndDecode(abstract:SWPBMORTBBidRequest(), expectedString: "{\"imp\":[{\"clickbrowser\":1,\"ext\":{\"dlp\":1},\"instl\":0,\"secure\":0}]}")
+        codeAndDecode(abstract:ORTBBidRequest(), expectedString: "{\"imp\":[{\"clickbrowser\":1,\"ext\":{\"dlp\":1},\"instl\":0,\"secure\":0}]}")
         
         //Source not implemented
-        codeAndDecode(abstract:SWPBMORTBRegs(), expectedString: "{}")
-        codeAndDecode(abstract:SWPBMORTBImp(), expectedString: "{\"clickbrowser\":1,\"ext\":{\"dlp\":1},\"instl\":0,\"secure\":0}")
+        codeAndDecode(abstract:ORTBRegs(), expectedString: "{}")
+        codeAndDecode(abstract:ORTBImp(), expectedString: "{\"clickbrowser\":1,\"ext\":{\"dlp\":1},\"instl\":0,\"secure\":0}")
         
         //Metric not implemented
-        codeAndDecode(abstract:SWPBMORTBBanner(), expectedString: "{}")
-        codeAndDecode(abstract:SWPBMORTBVideo(), expectedString: "{}")
+        codeAndDecode(abstract:ORTBBanner(), expectedString: "{}")
+        codeAndDecode(abstract:ORTBVideo(), expectedString: "{}")
         
         //Audio not implemented
         //Native not implemented
-        codeAndDecode(abstract:SWPBMORTBFormat(), expectedString: "{}")
-        codeAndDecode(abstract:SWPBMORTBPmp(), expectedString: "{}")
-        codeAndDecode(abstract:SWPBMORTBDeal(), expectedString: "{\"bidfloor\":0,\"bidfloorcur\":\"USD\",\"wadomain\":[],\"wseat\":[]}")
+        codeAndDecode(abstract:ORTBFormat(), expectedString: "{}")
+        codeAndDecode(abstract:ORTBPmp(), expectedString: "{}")
+        codeAndDecode(abstract:ORTBDeal(), expectedString: "{\"bidfloor\":0,\"bidfloorcur\":\"USD\",\"wadomain\":[],\"wseat\":[]}")
         
         //Site not implemented
-        codeAndDecode(abstract:SWPBMORTBApp(), expectedString: "{}")
+        codeAndDecode(abstract:ORTBApp(), expectedString: "{}")
         //Publisher not implemented
         //Content not implemented
         //Producer not implemented
-        codeAndDecode(abstract:SWPBMORTBDevice(), expectedString: "{}")
-        codeAndDecode(abstract:SWPBMORTBGeo(), expectedString: "{}")
-        codeAndDecode(abstract:SWPBMORTBUser(), expectedString: "{}")
+        codeAndDecode(abstract:ORTBDevice(), expectedString: "{}")
+        codeAndDecode(abstract:ORTBGeo(), expectedString: "{}")
+        codeAndDecode(abstract:ORTBUser(), expectedString: "{}")
         //Data not implemented
         //Segment not implemented
         
-        codeAndDecode(abstract:SWPBMORTBBidRequestExtPrebid(), expectedString: "{}")
-        codeAndDecode(abstract:SWPBMORTBImpExtPrebid(), expectedString: "{}")
+        codeAndDecode(abstract:ORTBBidRequestExtPrebid(), expectedString: "{}")
+        codeAndDecode(abstract:ORTBImpExtPrebid(), expectedString: "{}")
         
-        codeAndDecode(abstract: SWPBMORTBImpExtSkadn(), expectedString: "{}")
+        codeAndDecode(abstract: ORTBImpExtSkadn(), expectedString: "{}")
     }
-    
-    func testAbstractMethods() {
-        logToFile = .init()
-        
-        let abstract = try! SWPBMORTBAbstract.from(jsonString: "")
-        let _ = try! abstract.toJsonString()
-        
-        let log = Log.getLogFileAsString() ?? ""
-        XCTAssert(log.contains("You should not initialize abstract class directly"))
-        XCTAssert(log.contains("You must override toJsonDictionary in a subclass"))
+
+    // MARK: - Decode/encode parity (playbook Gap S2.5-C)
+
+    /// Fully-populated fixtures: decode → encode must be idempotent.
+    func testORTBParityOnFullFixtures() {
+        assertORTBParity(jsonString: ORTBFixtures.format, swiftType: ORTBFormat.self)
+        assertORTBParity(jsonString: ORTBFixtures.publisher, swiftType: ORTBPublisher.self)
+        assertORTBParity(jsonString: ORTBFixtures.geo, swiftType: ORTBGeo.self)
+        assertORTBParity(jsonString: ORTBFixtures.deal, swiftType: ORTBDeal.self)
+        assertORTBParity(jsonString: ORTBFixtures.sourceExtOMID, swiftType: ORTBSourceExtOMID.self)
+        assertORTBParity(jsonString: ORTBFixtures.impExtSkadn, swiftType: ORTBImpExtSkadn.self)
+        assertORTBParity(jsonString: ORTBFixtures.deviceExtAtts, swiftType: ORTBDeviceExtAtts.self)
     }
-    
+
+    /// Partial payloads: an absent key must stay absent on re-encode. The ObjC
+    /// `initWithJsonDictionary:` assigned ivars directly, clearing the defaults seeded by
+    /// `init`; a Swift port that falls back to the default would invent wire keys.
+    func testDecodingPartialJSONDoesNotResurrectDefaults() {
+        assertORTBNoResurrectedDefaults(jsonString: ORTBFixtures.partialDeal,
+                                        swiftType: ORTBDeal.self,
+                                        expectedKeys: ["id"])
+
+        // `ext` is expected: ORTBImp always writes `dlp` when extPrebid is empty.
+        assertORTBNoResurrectedDefaults(jsonString: ORTBFixtures.partialImp,
+                                        swiftType: ORTBImp.self,
+                                        expectedKeys: ["id", "ext"])
+    }
+
+    /// A request decoded without `imp` (or with an empty one) must not re-encode the
+    /// one-element default impression `ORTBBidRequest.init` seeds.
+    func testDecodingRequestWithoutImpKeepsImpEmpty() {
+        for fixture in [ORTBFixtures.partialBidRequest, ORTBFixtures.emptyImpBidRequest] {
+            guard let request = try? ORTBBidRequest(jsonString: fixture) else {
+                XCTFail("ORTBBidRequest init?(jsonString:) returned nil for \(fixture)")
+                continue
+            }
+            XCTAssertTrue(request.imp.isEmpty, "phantom impression decoded from \(fixture)")
+            XCTAssertEqual((request.jsonDictionary["imp"] as? [Any])?.count, 0)
+            XCTAssertEqual(Set(request.jsonDictionary.keys), ["id", "imp"])
+        }
+    }
+
+    /// Malformed elements inside `imp` are dropped individually; the valid impressions
+    /// survive. ObjC's unchecked `NSArray<NSDictionary *> *` cast lost the whole array.
+    func testDecodingRequestWithMalformedImpElements() {
+        guard let request = try? ORTBBidRequest(jsonString: ORTBFixtures.malformedImpBidRequest) else {
+            XCTFail("ORTBBidRequest init?(jsonString:) returned nil")
+            return
+        }
+
+        XCTAssertEqual(request.imp.count, 2)
+        XCTAssertEqual(request.imp.compactMap { $0.impID }, ["imp-1", "imp-2"])
+        XCTAssertEqual((request.jsonDictionary["imp"] as? [Any])?.count, 2)
+    }
+
     func testCopying() {
-        let initial = SWPBMORTBBidRequest()
+        let initial = ORTBBidRequest()
         
-        initial.imp[0].banner = SWPBMORTBBanner()
-        initial.imp[0].video = SWPBMORTBVideo()
-        initial.imp[0].pmp.deals = [SWPBMORTBDeal()]
+        initial.imp[0].banner = ORTBBanner()
+        initial.imp[0].video = ORTBVideo()
+        initial.imp[0].pmp.deals = [ORTBDeal()]
         
-        initial.imp[0].banner?.format = [SWPBMORTBFormat()]
+        initial.imp[0].banner?.format = [ORTBFormat()]
         initial.imp[0].banner?.format[0].w = 640
         initial.imp[0].banner?.format[0].h = 480
         initial.imp[0].banner?.format[0].wratio = 4
@@ -105,7 +148,7 @@ class SWPBMORTBAbstractTest : XCTestCase {
         XCTAssertFalse(initial.imp[0].extPrebid.isRewardedInventory)
         initial.imp[0].extPrebid.isRewardedInventory = true
         
-        let copy = initial.copy() as! SWPBMORTBBidRequest
+        let copy = initial.copy() as! ORTBBidRequest
         
         XCTAssertNotEqual(initial, copy)
         
@@ -161,7 +204,7 @@ class SWPBMORTBAbstractTest : XCTestCase {
     }
     
     func testBidRequestToJsonString() {
-        let swpbmORTBBidRequest = SWPBMORTBBidRequest()
+        let swpbmORTBBidRequest = ORTBBidRequest()
         let uuid = UUID().uuidString
         swpbmORTBBidRequest.requestID = uuid
         
@@ -177,7 +220,7 @@ class SWPBMORTBAbstractTest : XCTestCase {
     }
     
     func testBidRequestExtPrebidToJsonString() {
-        let extPrebid = SWPBMORTBBidRequestExtPrebid()
+        let extPrebid = ORTBBidRequestExtPrebid()
         extPrebid.storedRequestID = "b4eb1475-4e3d-4186-97b7-25b6a6cf8618"
         extPrebid.dataBidders = ["openx", "prebid", "thanatos"]
         extPrebid.storedAuctionResponse = "stored-auction-response-test"
@@ -185,14 +228,14 @@ class SWPBMORTBAbstractTest : XCTestCase {
         
         codeAndDecode(abstract: extPrebid, expectedString: "{\"data\":{\"bidders\":[\"openx\",\"prebid\",\"thanatos\"]},\"sdk\":{\"renderers\":[{\"name\":\"MockRenderer1\",\"version\":\"0.0.1\"},{\"name\":\"MockRenderer2\",\"version\":\"0.0.2\"}]},\"storedauctionresponse\":{\"id\":\"stored-auction-response-test\"},\"storedrequest\":{\"id\":\"b4eb1475-4e3d-4186-97b7-25b6a6cf8618\"},\"targeting\":{}}")
         
-        let swpbmORTBBidRequest = SWPBMORTBBidRequest()
+        let swpbmORTBBidRequest = ORTBBidRequest()
         swpbmORTBBidRequest.extPrebid = extPrebid
         
         codeAndDecode(abstract: swpbmORTBBidRequest, expectedString: "{\"ext\":{\"prebid\":{\"data\":{\"bidders\":[\"openx\",\"prebid\",\"thanatos\"]},\"sdk\":{\"renderers\":[{\"name\":\"MockRenderer1\",\"version\":\"0.0.1\"},{\"name\":\"MockRenderer2\",\"version\":\"0.0.2\"}]},\"storedauctionresponse\":{\"id\":\"stored-auction-response-test\"},\"storedrequest\":{\"id\":\"b4eb1475-4e3d-4186-97b7-25b6a6cf8618\"},\"targeting\":{}}},\"imp\":[{\"clickbrowser\":1,\"ext\":{\"dlp\":1},\"instl\":0,\"secure\":0}]}")
     }
     
     func testSourceToJsonString() {
-        let swpbmORTBSource = SWPBMORTBSource()
+        let swpbmORTBSource = ORTBSource()
         
         let tid = UUID().uuidString
         let pchain = "some_pchain_string"
@@ -205,7 +248,7 @@ class SWPBMORTBAbstractTest : XCTestCase {
     }
     
     func testRegsToJsonString() {
-        let swpbmORTBRegs = SWPBMORTBRegs()
+        let swpbmORTBRegs = ORTBRegs()
         swpbmORTBRegs.coppa = 1
         XCTAssertEqual(swpbmORTBRegs.coppa, 1)
         codeAndDecode(abstract:swpbmORTBRegs, expectedString:"{\"coppa\":1}")
@@ -222,18 +265,29 @@ class SWPBMORTBAbstractTest : XCTestCase {
         XCTAssertEqual(swpbmORTBRegs.coppa, nil)
         codeAndDecode(abstract:swpbmORTBRegs, expectedString:"{}")
     }
-    
+
+    func testRegsGppToJsonString() {
+        let regs = ORTBRegs()
+        regs.gpp = "DBACNYA~CPXxRfAPXxRfAAfKABENB-CgAAAAAAAAAAYgAAAAAAAA~1YNN"
+        regs.gppSID = [2, 6]
+        codeAndDecode(abstract: regs, expectedString: "{\"gpp\":\"DBACNYA~CPXxRfAPXxRfAAfKABENB-CgAAAAAAAAAAYgAAAAAAAA~1YNN\",\"gpp_sid\":[2,6]}")
+
+        let decoded = try! ORTBRegs.from(jsonString: try! regs.toJsonString())
+        XCTAssertEqual(decoded.gpp, regs.gpp)
+        XCTAssertEqual(decoded.gppSID, regs.gppSID)
+    }
+
     // MARK: SWPBMORTBImp
     
     func testImpToJsonString() {
-        let swpbmORTBImp = SWPBMORTBImp()
+        let swpbmORTBImp = ORTBImp()
         
         let uuid = UUID().uuidString
         swpbmORTBImp.impID = uuid
-        swpbmORTBImp.banner = SWPBMORTBBanner()
-        swpbmORTBImp.video = SWPBMORTBVideo()
+        swpbmORTBImp.banner = ORTBBanner()
+        swpbmORTBImp.video = ORTBVideo()
         swpbmORTBImp.native = ORTBNative()
-        swpbmORTBImp.pmp = SWPBMORTBPmp()
+        swpbmORTBImp.pmp = ORTBPmp()
         swpbmORTBImp.displaymanager = "MOCK_SDK_NAME"
         swpbmORTBImp.displaymanagerver = "MOCK_SDK_VERSION"
         swpbmORTBImp.instl = 1
@@ -246,11 +300,11 @@ class SWPBMORTBAbstractTest : XCTestCase {
     }
     
     func testSWPBMORTBImpExtSkadnToJsonString() { 
-        let skadn = SWPBMORTBImpExtSkadn()
+        let skadn = ORTBImpExtSkadn()
         skadn.sourceapp = "12345678"
         skadn.skadnetids = ["1", "2", "3"]
         
-        var expectedString = "{\"skadnetids\":[\"1\",\"2\",\"3\"],\"sourceapp\":\"12345678\",\"versions\":\(SWPBMFunctions.supportedSKAdNetworkVersions())}"
+        var expectedString = "{\"skadnetids\":[\"1\",\"2\",\"3\"],\"sourceapp\":\"12345678\",\"versions\":\(Functions.supportedSKAdNetworkVersions)}"
         expectedString.removeAll(where: { $0 == " "})
         
         codeAndDecode(abstract: skadn, expectedString: expectedString)
@@ -274,26 +328,26 @@ class SWPBMORTBAbstractTest : XCTestCase {
     }
     
     func testImpExtPrebidToJsonString() {
-        let extPrebid = SWPBMORTBImpExtPrebid()
+        let extPrebid = ORTBImpExtPrebid()
         extPrebid.storedRequestID = "b4eb1475-4e3d-4186-97b7-25b6a6cf8618"
         XCTAssertFalse(extPrebid.isRewardedInventory)
         
         codeAndDecode(abstract: extPrebid, expectedString: "{\"storedrequest\":{\"id\":\"b4eb1475-4e3d-4186-97b7-25b6a6cf8618\"}}")
         
-        let swpbmORTBImp = SWPBMORTBImp()
+        let swpbmORTBImp = ORTBImp()
         swpbmORTBImp.extPrebid = extPrebid
         
         codeAndDecode(abstract: swpbmORTBImp, expectedString: "{\"clickbrowser\":1,\"ext\":{\"prebid\":{\"storedrequest\":{\"id\":\"b4eb1475-4e3d-4186-97b7-25b6a6cf8618\"}}},\"instl\":0,\"secure\":0}")
     }
     
     func testImpExtPrebidToJsonStringRewarded() {
-        let extPrebid = SWPBMORTBImpExtPrebid()
+        let extPrebid = ORTBImpExtPrebid()
         extPrebid.storedRequestID = "b4eb1475-4e3d-4186-97b7-25b6a6cf8618"
         extPrebid.isRewardedInventory = true
         
         codeAndDecode(abstract: extPrebid, expectedString: "{\"is_rewarded_inventory\":1,\"storedrequest\":{\"id\":\"b4eb1475-4e3d-4186-97b7-25b6a6cf8618\"}}")
         
-        let swpbmORTBImp = SWPBMORTBImp()
+        let swpbmORTBImp = ORTBImp()
         swpbmORTBImp.extPrebid = extPrebid
         
         codeAndDecode(abstract: swpbmORTBImp, expectedString: "{\"clickbrowser\":1,\"ext\":{\"prebid\":{\"is_rewarded_inventory\":1,\"storedrequest\":{\"id\":\"b4eb1475-4e3d-4186-97b7-25b6a6cf8618\"}}},\"instl\":0,\"secure\":0}")
@@ -302,20 +356,20 @@ class SWPBMORTBAbstractTest : XCTestCase {
     func testImpExtGPID() {
         let gpid = "/12345/home_screen#identifier"
         
-        let imp = SWPBMORTBImp()
+        let imp = ORTBImp()
         imp.extGPID = gpid
         
         codeAndDecode(abstract: imp, expectedString: "{\"clickbrowser\":1,\"ext\":{\"dlp\":1,\"gpid\":\"\\/12345\\/home_screen#identifier\"},\"instl\":0,\"secure\":0}")
     }
     
     func testBannerToJsonString() {
-        let swpbmORTBBanner = SWPBMORTBBanner()
+        let swpbmORTBBanner = ORTBBanner()
         swpbmORTBBanner.pos = 1                   //Above the fold
         swpbmORTBBanner.api = [2,5]
         
         codeAndDecode(abstract: swpbmORTBBanner, expectedString: "{\"api\":[2,5],\"pos\":1}")
         
-        swpbmORTBBanner.format = [SWPBMORTBFormat()]
+        swpbmORTBBanner.format = [ORTBFormat()]
         swpbmORTBBanner.format[0].w = 728
         swpbmORTBBanner.format[0].h = 90
         
@@ -323,7 +377,7 @@ class SWPBMORTBAbstractTest : XCTestCase {
     }
     
     func testVideoToJsonString() {
-        let swpbmORTBVideo = SWPBMORTBVideo()
+        let swpbmORTBVideo = ORTBVideo()
         
         swpbmORTBVideo.minduration = 10
         swpbmORTBVideo.maxduration = 100
@@ -343,7 +397,7 @@ class SWPBMORTBAbstractTest : XCTestCase {
     }
     
     func testFormatToJsonString() {
-        let swpbmORTBFormat = SWPBMORTBFormat()
+        let swpbmORTBFormat = ORTBFormat()
         swpbmORTBFormat.w = 320
         swpbmORTBFormat.h = 50
         codeAndDecode(abstract: swpbmORTBFormat, expectedString: "{\"h\":50,\"w\":320}")
@@ -357,16 +411,16 @@ class SWPBMORTBAbstractTest : XCTestCase {
     }
     
     func testPmpToJsonString() {
-        let swpbmORTBPmp = SWPBMORTBPmp()
+        let swpbmORTBPmp = ORTBPmp()
         swpbmORTBPmp.private_auction = 1
-        swpbmORTBPmp.deals.append(SWPBMORTBDeal())
+        swpbmORTBPmp.deals.append(ORTBDeal())
         swpbmORTBPmp.deals.first?.bidfloor = 1.0
         
         codeAndDecode(abstract: swpbmORTBPmp, expectedString: "{\"deals\":[{\"bidfloor\":1,\"bidfloorcur\":\"USD\",\"wadomain\":[],\"wseat\":[]}],\"private_auction\":1}")
     }
     
     func testDealToJsonString() {
-        let swpbmORTBDeal = SWPBMORTBDeal()
+        let swpbmORTBDeal = ORTBDeal()
         
         swpbmORTBDeal.id = "id"
         swpbmORTBDeal.bidfloor = 100.0
@@ -380,7 +434,7 @@ class SWPBMORTBAbstractTest : XCTestCase {
     
     func testAppToJsonString() {
         
-        let swpbmORTBApp = SWPBMORTBApp()
+        let swpbmORTBApp = ORTBApp()
         
         swpbmORTBApp.id = "foo"
         swpbmORTBApp.name = "PubApp"
@@ -392,7 +446,7 @@ class SWPBMORTBAbstractTest : XCTestCase {
         swpbmORTBApp.paid = 1
         swpbmORTBApp.keywords = "foo,bar,baz"
         swpbmORTBApp.content = ORTBAppContent()
-        swpbmORTBApp.content?.url = "https://corresponding.section.publishers.website"
+        swpbmORTBApp.content.url = "https://corresponding.section.publishers.website"
         
         codeAndDecode(abstract: swpbmORTBApp, expectedString: "{\"bundle\":\"com.PubApp\",\"content\":{\"url\":\"https:\\/\\/corresponding.section.publishers.website\"},\"domain\":\"pubapp.com\",\"id\":\"foo\",\"keywords\":\"foo,bar,baz\",\"name\":\"PubApp\",\"paid\":1,\"privacypolicy\":1,\"storeurl\":\"itunes.com?pubapp\",\"ver\":\"1.2\"}")
     }
@@ -442,7 +496,7 @@ class SWPBMORTBAbstractTest : XCTestCase {
     }
     
     func testAppExtPrebidToJsonString() {
-        let swpbmORTBApp = SWPBMORTBApp()
+        let swpbmORTBApp = ORTBApp()
         let appExtPrebid = swpbmORTBApp.ext.prebid
         
         codeAndDecode(abstract: appExtPrebid, expectedString: "{}")
@@ -481,7 +535,7 @@ class SWPBMORTBAbstractTest : XCTestCase {
     }
     
     func testGeoToJsonString() {
-        let swpbmORTBGeo = SWPBMORTBGeo()
+        let swpbmORTBGeo = ORTBGeo()
         
         swpbmORTBGeo.lat = 34.1477849
         swpbmORTBGeo.lon = -118.1445155
@@ -500,7 +554,7 @@ class SWPBMORTBAbstractTest : XCTestCase {
     }
     
     func testUserToJsonString() {
-        let swpbmORTBUser = SWPBMORTBUser()
+        let swpbmORTBUser = ORTBUser()
         
         swpbmORTBUser.keywords = "key1,key2,key3"
         swpbmORTBUser.geo.lat = 34.1477849
@@ -515,7 +569,7 @@ class SWPBMORTBAbstractTest : XCTestCase {
     }
     
     func testUserEidsToJsonString() {
-        let user = SWPBMORTBUser()
+        let user = ORTBUser()
         
         user.appendEids([["key": ["key":"value"]]])
         
@@ -526,7 +580,7 @@ class SWPBMORTBAbstractTest : XCTestCase {
     }
     
     func testUserEidsInExtToJsonString() {
-        let user = SWPBMORTBUser()
+        let user = ORTBUser()
         
         user.ext = ["eids":[["key": ["key":"value"]]]]
         
@@ -537,7 +591,7 @@ class SWPBMORTBAbstractTest : XCTestCase {
     }
     
     func testUserEidsAndExtToJsonString() {
-        let user = SWPBMORTBUser()
+        let user = ORTBUser()
         
         user.ext = ["eids":[["key": ["key":"value"]]]]
         user.appendEids([["key2": ["key2":"value2"]]])
@@ -547,11 +601,31 @@ class SWPBMORTBAbstractTest : XCTestCase {
             expectedString: "{\"ext\":{\"eids\":[{\"key\":{\"key\":\"value\"}},{\"key2\":{\"key2\":\"value2\"}}]}}"
         )
     }
+
+    func testUserEids26ToJsonString() {
+        let user = ORTBUser()
+
+        user.eids = [["source": "pubcid.org", "uids": [["id": "abc", "atype": 1]]]]
+
+        codeAndDecode(
+            abstract: user,
+            expectedString: "{\"eids\":[{\"source\":\"pubcid.org\",\"uids\":[{\"atype\":1,\"id\":\"abc\"}]}]}"
+        )
+    }
+
+    func testUserEids26FromJson() throws {
+        let user = try XCTUnwrap(ORTBUser(jsonString: "{\"eids\":[{\"source\":\"pubcid.org\",\"uids\":[{\"atype\":1,\"id\":\"abc\"}]}]}"))
+
+        XCTAssertEqual(user.eids?.count, 1)
+        XCTAssertEqual(user.eids?.first?["source"] as? String, "pubcid.org")
+
+        assertORTBNoResurrectedDefaults(jsonString: "{\"keywords\":\"key1\"}", swiftType: ORTBUser.self, expectedKeys: ["keywords"])
+    }
     
     // MARK: - Utility
     
-    func initORTBDevice(ifa: String?) -> SWPBMORTBDevice {
-        let swpbmORTBPDevice = SWPBMORTBDevice()
+    func initORTBDevice(ifa: String?) -> ORTBDevice {
+        let swpbmORTBPDevice = ORTBDevice()
         swpbmORTBPDevice.lmt = 1
         swpbmORTBPDevice.devicetype = 1
         swpbmORTBPDevice.make = "Apple"
@@ -577,27 +651,6 @@ class SWPBMORTBAbstractTest : XCTestCase {
         swpbmORTBPDevice.macsha1 = "macsha1"
         swpbmORTBPDevice.macmd5 = "macmd5"
         return swpbmORTBPDevice
-    }
-    
-    func codeAndDecode<T : SWPBMORTBAbstract>(abstract:T, expectedString:String, file: StaticString = #file, line: UInt = #line) {
-        
-        guard #available(iOS 11.0, *) else {
-            Log.warn("iOS 11 or higher is needed to support the .sortedKeys option for JSONEncoding which puts keys in the order that they appear in the class. Before that, string encoding results are unpredictable.")
-            return
-        }
-        
-        do {
-            //Make a copy of the object
-            let newCodable = abstract as SWPBMORTBAbstract
-            
-            //Convert it to json
-            let newJsonString = try newCodable.toJsonString()
-            
-            //Strings should match
-            SWPBMAssertEq(newJsonString, expectedString, file:file, line:line)
-        } catch {
-            XCTFail("\(error)", file:file, line:line)
-        }
     }
     
     func codeAndDecode<T : SWPBMJsonCodable>(abstract:T, expectedString:String, file: StaticString = #file, line: UInt = #line) {

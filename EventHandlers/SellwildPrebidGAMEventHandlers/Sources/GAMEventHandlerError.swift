@@ -16,7 +16,7 @@
 import Foundation
 import SellwildPrebidSDK
 
-@objc public enum GAMEventHandlerError: Int, Error {
+@objc(SWPBGAMEventHandlerError) public enum GAMEventHandlerError: Int, Error {
     
     case gamClassesNotFound = 0
     case noLocalCacheID

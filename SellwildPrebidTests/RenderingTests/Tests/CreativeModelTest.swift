@@ -16,13 +16,20 @@
 import Foundation
 import XCTest
 
-@testable @_spi(SWPBMInternal) import SellwildPrebid
+@_spi(SWPBMInternal) @testable import SellwildPrebid
 
 //TODO: Refactor to use MockServer
 
 class CreativeModelTest: XCTestCase {
     
     var fireAndForgetExpectation:XCTestExpectation!
+    
+    func testExpirationInterval() {
+        let creativeModel = CreativeModel(adConfiguration: AdConfiguration())
+        creativeModel.expirationInterval = 30
+        
+        XCTAssertEqual(creativeModel.expirationInterval, 30)
+    }
     
     func testTrackEvent() {
         

@@ -21,8 +21,6 @@
 #import "SWPBMVastResponse.h"
 #import "SWPBMVastRequester.h"
 #import "SWPBMVastWrapperAd.h"
-#import "SWPBMURLComponents.h"
-#import "NSException+SWPBMExtensions.h"
 #import "SWPBMVastCreativeLinear.h"
 #import "SWPBMMacros.h"
 #import "SWLog+Extensions.h"

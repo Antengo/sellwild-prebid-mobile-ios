@@ -18,7 +18,7 @@ import XCTest
 
 import UIKit
 import AdSupport
-@testable @_spi(SWPBMInternal) import SellwildPrebid
+@_spi(SWPBMInternal) @testable import SellwildPrebid
 
 // MARK: - Mocks
 
@@ -365,7 +365,7 @@ class SWPBMWebViewTest : XCTestCase, SWPBMWebViewDelegate {
         
         //Fake a tap on the webview
         if (sendTap) {
-            webView.recordTapEvent(webView.tapdownGestureRecognizer)
+            webView.recordTapEvent(webView.tapGestureRecognizer)
         }
         
         self.expectationWebViewShouldOpenExternalLink = expectation(description: "expectationWebViewShouldOpenExternalLink")
@@ -456,7 +456,7 @@ class SWPBMWebViewTest : XCTestCase, SWPBMWebViewDelegate {
         navigationAction.mockedRequest = URLRequest(url: URL(string: "mraid://test")!)
         
         webView.state = .loaded
-        webView.recordTapEvent(webView.tapdownGestureRecognizer)
+        webView.recordTapEvent(webView.tapGestureRecognizer)
         
         webView.webView(webView.internalWebView, decidePolicyFor: navigationAction, decisionHandler: { policy in
             XCTAssertEqual(policy, .cancel)
@@ -477,7 +477,7 @@ class SWPBMWebViewTest : XCTestCase, SWPBMWebViewDelegate {
         navigationAction.mockedRequest = URLRequest(url: openxURL)
         
         webView.state = .loaded
-        webView.recordTapEvent(webView.tapdownGestureRecognizer)
+        webView.recordTapEvent(webView.tapGestureRecognizer)
         
         webView.webView(webView.internalWebView, decidePolicyFor: navigationAction, decisionHandler: { policy in
             XCTAssertEqual(policy, .cancel)
@@ -542,7 +542,7 @@ class SWPBMWebViewTest : XCTestCase, SWPBMWebViewDelegate {
         XCTAssertFalse(webView.wasRecentlyTapped())
         
         // Test: change internal state
-        webView.recordTapEvent(webView.tapdownGestureRecognizer)
+        webView.recordTapEvent(webView.tapGestureRecognizer)
         XCTAssertTrue(webView.wasRecentlyTapped())
     }
     
@@ -866,7 +866,7 @@ class SWPBMWebViewTest : XCTestCase, SWPBMWebViewDelegate {
         let expectedMraidEnv = [
             "version": "3.0",
             "sdk": "prebid-mobile-sdk",
-            "sdkVersion": SWPBMFunctions.sdkVersion(),
+            "sdkVersion": Functions.sdkVersion,
             "appId": "com.apple.dt.xctest.tool",
             "ifa": ASIdentifierManager.shared().advertisingIdentifier.uuidString,
             "limitAdTracking": !ASIdentifierManager.shared().isAdvertisingTrackingEnabled,
@@ -1000,7 +1000,7 @@ class SWPBMWebViewTest : XCTestCase, SWPBMWebViewDelegate {
         expectationCommandExecuted = expectation(description: "expectationCommandExecuted")
         
         webView.jsEvaluatingCompletion = { jsCommand, jsRes, error in
-            if jsCommand == SWPBMMRAIDJavascriptCommands.updateMaxSize(SWPBMFunctions.deviceMaxSize()) {
+            if jsCommand == SWPBMMRAIDJavascriptCommands.updateMaxSize(Functions.deviceMaxSize) {
                 self.expectationCommandExecuted?.fulfill();
             }
         }

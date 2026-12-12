@@ -15,7 +15,6 @@
 
 #import <UIKit/UIKit.h>
 #import "SWPBMMRAIDJavascriptCommands.h"
-#import "SWPBMFunctions+Private.h"
 #import "SWLog+Extensions.h"
 
 #import "SWSwiftImport.h"

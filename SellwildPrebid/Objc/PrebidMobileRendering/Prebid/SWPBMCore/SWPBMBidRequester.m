@@ -13,10 +13,6 @@
  limitations under the License.
  */
 
-#import "SWPBMBidResponseTransformer.h"
-
-#import "SWPBMPrebidParameterBuilder.h"
-#import "SWPBMParameterBuilderService.h"
 #import "SWLog+Extensions.h"
 #import <UIKit/UIKit.h>
 #import "SWSwiftImport.h"
@@ -84,15 +80,30 @@
     
     const NSInteger rawTimeoutMS_onRead     = self.sdkConfiguration.timeoutMillis;
     NSNumber * const dynamicTimeout_onRead  = self.sdkConfiguration.timeoutMillisDynamic;
-    
-    const NSTimeInterval postTimeout = (dynamicTimeout_onRead ? dynamicTimeout_onRead.doubleValue : (rawTimeoutMS_onRead / 1000.0));
+
+    // `timeoutMillisDynamic` is stored in milliseconds (same unit as `timeoutMillis`),
+    // so it must be converted to seconds before being used as an NSTimeInterval.
+    const NSTimeInterval postTimeout = (dynamicTimeout_onRead ? (dynamicTimeout_onRead.doubleValue / 1000.0) : (rawTimeoutMS_onRead / 1000.0));
     
     NSData *rtbRequestData = [requestString dataUsingEncoding:NSUTF8StringEncoding];
     
+    // Sellwild fork: optionally gzip the body. `requestServerURL` stays the plain
+    // host URL because the response handler compares it with the current host.
+    NSString *postURL = requestServerURL;
+    NSData *postData = rtbRequestData;
+    if (self.sdkConfiguration.gzipAuctionRequests && rtbRequestData) {
+        NSData * const gzipped = [SWPBGzipEncoder gzip:rtbRequestData];
+        NSString * const gzipURL = [SWPBGzipEncoder urlAddingGzipParameter:requestServerURL];
+        if (gzipped && gzipURL) {
+            postURL = gzipURL;
+            postData = gzipped;
+        }
+    }
+    
     @weakify(self);
     NSDate * const requestDate = [NSDate date];
-    [self.connection post:requestServerURL
-                     data:rtbRequestData
+    [self.connection post:postURL
+                     data:postData
                   timeout:postTimeout
                  callback:^(SWPBPrebidServerResponse * _Nonnull serverResponse) {
         @strongify(self);
@@ -118,22 +129,28 @@
         }
 
         if (serverResponse.error) {
-            SWPBMLogInfo(@"SWPBBid Request Error: %@", [serverResponse.error localizedDescription]);
+            SWPBMLogInfo(@"Bid Request Error: %@", [serverResponse.error localizedDescription]);
             completion(nil, serverResponse.error);
             return;
         }
 
-        SWPBMLogInfo(@"SWPBBid Response: %@", [[NSString alloc] initWithData:serverResponse.rawData encoding:NSUTF8StringEncoding]);
+        SWPBMLogInfo(@"Bid Response: %@", [[NSString alloc] initWithData:serverResponse.rawData encoding:NSUTF8StringEncoding]);
 
         NSError *trasformationError = nil;
         SWPBBidResponse * const _Nullable bidResponse = [SWPBMBidResponseTransformer transformResponse:serverResponse error:&trasformationError];
         
-        if (bidResponse && !trasformationError) {
-            if (self.sdkConfiguration.requireServerSideBidCache) {
+        if (bidResponse) {
+            // filterOutUncachedBids applies to Original API only. Rendering API renders
+            // creatives directly from the bid's own markup and never depends on Prebid
+            // Cache to display an ad, so a cache failure there is not a demand failure.
+            if (self.sdkConfiguration.filterOutUncachedBids && self.adUnitConfiguration.adConfiguration.isOriginalAPI) {
                 NSInteger bidCount = bidResponse.allBids.count;
                 NSInteger removedBids = [bidResponse removeBidsWithoutSuccessfulCache];
                 if (removedBids > 0) {
                     SWPBMLogWarn(@"Ignored %ld bids without successful Prebid Cache entries.", (long)removedBids);
+                }
+                if (bidResponse.topBidWasFiltered) {
+                    SWPBMLogWarn(@"Top bid was filtered due to failed Prebid Cache entry; promoted next best cached bid.");
                 }
                 if (!bidResponse.winningBid) {
                     NSError *error = bidCount > 0 && bidCount == removedBids ? SWPBMError.noCachedBids : SWPBMError.noWinningBid;
@@ -157,7 +174,9 @@
                     const NSInteger rawTimeoutMS_onWrite = self.sdkConfiguration.timeoutMillis;
                     const NSTimeInterval appTimeout = rawTimeoutMS_onWrite / 1000.0;
                     const NSTimeInterval updatedTimeout = MIN(remoteTimeout, appTimeout);
-                    self.sdkConfiguration.timeoutMillisDynamic = @(updatedTimeout);
+                    // `timeoutMillisDynamic` must be stored in milliseconds (same unit as
+                    // `timeoutMillis`), so convert the seconds-based `updatedTimeout` back to ms.
+                    self.sdkConfiguration.timeoutMillisDynamic = @(updatedTimeout * 1000.0);
                     self.sdkConfiguration.timeoutUpdated = true;
                 };
             }

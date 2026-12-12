@@ -48,6 +48,10 @@
 }
 
 - (void)makeCreativesWithCreativeModels:(NSArray<SWPBMCreativeModel *> *)creativeModels {
+    for (SWPBMCreativeModel *model in creativeModels) {
+        model.expirationInterval = self.bid.exp;
+    }
+    
     // Create the transaction(s)
     // Currently, we only handle one transaction.
     self.currentTransaction = [SWPBMFactory createTransactionWithServerConnection:self.connection
@@ -73,7 +77,7 @@
     [self.adLoadManagerDelegate loadManager:self didLoadTransaction:transaction];
         
     // When transaction is ready we should pass it to the receiver and release the property in this class.
-    // Transaction is not needed in the load manager anymore.
+    // SWPBMTransaction is not needed in the load manager anymore.
     self.currentTransaction = nil;
 }
 

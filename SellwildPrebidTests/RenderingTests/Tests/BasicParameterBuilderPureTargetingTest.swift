@@ -26,12 +26,12 @@ class BasicParameterBuilderPureTargetingTest: XCTestCase {
     
     func testParameterBuilderNoUserAgeNoCoppa() {
         let targeting = Targeting.shared
-        let builder = SWPBMBasicParameterBuilder(adConfiguration:AdConfiguration(),
-                                               sdkConfiguration:SellwildPrebid.mock,
+        let builder = BasicParameterBuilder(adConfiguration:AdConfiguration(),
+                                               sdkConfiguration:Prebid.mock,
                                                sdkVersion:"MOCK_SDK_VERSION",
                                                targeting: targeting)
         
-        let bidRequest = SWPBMORTBBidRequest()
+        let bidRequest = ORTBBidRequest()
         builder.build(bidRequest)
         
         //Check Regs

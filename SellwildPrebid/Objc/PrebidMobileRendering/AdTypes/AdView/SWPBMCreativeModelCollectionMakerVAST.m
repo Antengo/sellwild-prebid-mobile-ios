@@ -21,7 +21,6 @@
 #import "SWPBMVastResponse.h"
 #import "SWPBMAdRequestResponseVAST.h"
 #import "SWPBMVastCreativeCompanionAds.h"
-#import "SWPBMFunctions+Private.h"
 
 #import "SWSwiftImport.h"
 
@@ -71,7 +70,15 @@
     }
     
     // Create the Linear Creative Model
-    SWPBMVastCreativeLinear *creative = (SWPBMVastCreativeLinear*)vastAd.creatives.firstObject;
+    // VAST does not mandate creative order: CompanionAds / NonLinearAds may precede the Linear creative,
+    // so pick the first Linear rather than assuming it's firstObject.
+    SWPBMVastCreativeLinear *creative = nil;
+    for (SWPBMVastCreativeAbstract *item in vastAd.creatives) {
+        if ([item isKindOfClass:[SWPBMVastCreativeLinear class]]) {
+            creative = (SWPBMVastCreativeLinear *)item;
+            break;
+        }
+    }
     if (creative == nil) {
         [SWPBMError createError:error description:errorMessage statusCode:SWPBMErrorCodeGeneralLinear];
         return nil;
@@ -143,7 +150,7 @@
     creativeModel.eventTracker = [[SWPBMAdModelEventTracker alloc] initWithCreativeModel:creativeModel serverConnection:self.serverConnection];
     creativeModel.verificationParameters = vastAd.verificationParameters;
 
-    //Pack successful data into a CreativeModel
+    //Pack successful data into a SWPBMCreativeModel
     creativeModel.videoFileURL = mediaFile.mediaURI;
     creativeModel.displayDurationInSeconds = [NSNumber numberWithDouble: creative.duration];
     creativeModel.skipOffset = creative.skipOffset;

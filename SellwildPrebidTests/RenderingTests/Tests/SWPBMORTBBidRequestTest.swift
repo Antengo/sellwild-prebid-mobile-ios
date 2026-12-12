@@ -19,49 +19,49 @@ class SWPBMORTBBidRequestTest: XCTestCase {
     
     func testCombinedProperties() {
         
-        // SWPBMORTBBidRequest
-        checkInt(SWPBMORTBBidRequest(), property: "tmax")
+        // ORTBBidRequest
+        checkInt(ORTBBidRequest(), property: "tmax")
         
-        // SWPBMORTBBanner
-        checkInt(SWPBMORTBBanner(), property: "pos")
+        // ORTBBanner
+        checkInt(ORTBBanner(), property: "pos")
         
-        // SWPBMORTBVideo
-        checkInt(SWPBMORTBVideo(), property: "minduration")
-        checkInt(SWPBMORTBVideo(), property: "maxduration")
-        checkInt(SWPBMORTBVideo(), property: "w")
-        checkInt(SWPBMORTBVideo(), property: "h")
-        checkInt(SWPBMORTBVideo(), property: "startdelay")
-        checkInt(SWPBMORTBVideo(), property: "minbitrate")
-        checkInt(SWPBMORTBVideo(), property: "maxbitrate")
+        // ORTBVideo
+        checkInt(ORTBVideo(), property: "minduration")
+        checkInt(ORTBVideo(), property: "maxduration")
+        checkInt(ORTBVideo(), property: "w")
+        checkInt(ORTBVideo(), property: "h")
+        checkInt(ORTBVideo(), property: "startdelay")
+        checkInt(ORTBVideo(), property: "minbitrate")
+        checkInt(ORTBVideo(), property: "maxbitrate")
         
-        // SWPBMORTBPmp
-        checkInt(SWPBMORTBPmp(), property: "private_auction")
+        // ORTBPmp
+        checkInt(ORTBPmp(), property: "private_auction")
         
-        // SWPBMORTBDeal
-        checkInt(SWPBMORTBDeal(), property: "at")
+        // ORTBDeal
+        checkInt(ORTBDeal(), property: "at")
         
-        // SWPBMORTBApp
-        checkInt(SWPBMORTBApp(), property: "privacypolicy")
-        checkInt(SWPBMORTBApp(), property: "paid")
+        // ORTBApp
+        checkInt(ORTBApp(), property: "privacypolicy")
+        checkInt(ORTBApp(), property: "paid")
         
-        // SWPBMORTBDevice
-        checkInt(SWPBMORTBDevice(), property: "lmt")
-        checkInt(SWPBMORTBDevice(), property: "devicetype")
-        checkInt(SWPBMORTBDevice(), property: "h")
-        checkInt(SWPBMORTBDevice(), property: "w")
-        checkInt(SWPBMORTBDevice(), property: "ppi")
-        checkDouble(SWPBMORTBDevice(), property: "pxratio")
-        checkInt(SWPBMORTBDevice(), property: "js")
-        checkInt(SWPBMORTBDevice(), property: "geofetch")
-        checkInt(SWPBMORTBDevice(), property: "connectiontype")
+        // ORTBDevice
+        checkInt(ORTBDevice(), property: "lmt")
+        checkInt(ORTBDevice(), property: "devicetype")
+        checkInt(ORTBDevice(), property: "h")
+        checkInt(ORTBDevice(), property: "w")
+        checkInt(ORTBDevice(), property: "ppi")
+        checkDouble(ORTBDevice(), property: "pxratio")
+        checkInt(ORTBDevice(), property: "js")
+        checkInt(ORTBDevice(), property: "geofetch")
+        checkInt(ORTBDevice(), property: "connectiontype")
         
-        // SWPBMORTBGeo
-        checkDouble(SWPBMORTBGeo(), property: "lat")
-        checkDouble(SWPBMORTBGeo(), property: "lon")
-        checkInt(SWPBMORTBGeo(), property: "type")
-        checkInt(SWPBMORTBGeo(), property: "accuracy")
-        checkInt(SWPBMORTBGeo(), property: "lastfix")
-        checkInt(SWPBMORTBGeo(), property: "utcoffset")
+        // ORTBGeo
+        checkDouble(ORTBGeo(), property: "lat")
+        checkDouble(ORTBGeo(), property: "lon")
+        checkInt(ORTBGeo(), property: "type")
+        checkInt(ORTBGeo(), property: "accuracy")
+        checkInt(ORTBGeo(), property: "lastfix")
+        checkInt(ORTBGeo(), property: "utcoffset")
     }
     
     // MARK: Test Function

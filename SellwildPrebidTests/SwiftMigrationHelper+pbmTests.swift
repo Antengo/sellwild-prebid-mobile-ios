@@ -15,7 +15,7 @@
     
 
 import XCTest
-@testable @_spi(SWPBMInternal) import SellwildPrebid
+@_spi(SWPBMInternal) @testable import SellwildPrebid
 
 func XCTAssertEqual<T: SWPBMSwiftMigrationHelper>(_ expression1: @autoclosure () -> T,
                                                 _ expression2: @autoclosure () -> T) {

@@ -14,7 +14,7 @@
  */
 
 import XCTest
-@testable @_spi(SWPBMInternal) import SellwildPrebid
+@_spi(SWPBMInternal) @testable import SellwildPrebid
 
 class SWPBMHTMLCreativeTest_MRAIDResize: SWPBMHTMLCreativeTest_Base {
 

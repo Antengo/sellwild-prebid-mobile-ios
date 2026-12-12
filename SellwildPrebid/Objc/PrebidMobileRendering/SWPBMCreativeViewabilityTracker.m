@@ -13,12 +13,11 @@
  limitations under the License.
  */
 
-#import "SWPBMViewExposureChecker.h"
-#import "SWPBMMacros.h"
+#import <UIKit/UIKit.h>
 
-#import "NSTimer+SWPBMScheduledTimerFactory.h"
-#import "SWPBMWeakTimerTargetBox.h"
-#import "UIView+SWPBMExtensions.h"
+#import "SWPBMMacros.h"
+#import "SWPBMScheduledTimerFactory.h"
+
 
 #import "SWSwiftImport.h"
 

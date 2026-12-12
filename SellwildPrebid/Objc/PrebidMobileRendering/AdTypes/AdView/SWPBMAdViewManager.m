@@ -13,11 +13,11 @@
  limitations under the License.
  */
 
+#import <UIKit/UIKit.h>
+
 #import "SWPBMAdLoadManagerProtocol.h"
-#import "SWPBMFunctions+Private.h"
 #import "SWPBMInterstitialLayoutConfigurator.h"
 #import "SWPBMVideoCreative.h"
-#import "UIView+SWPBMExtensions.h"
 
 #import "SWPBMMacros.h"
 #import "SWLog+Extensions.h"
@@ -150,6 +150,12 @@
 }
 
 #pragma mark - SWPBMCreativeViewDelegate
+
+- (void)videoDidStart:(id<SWPBMAbstractCreative>)creative {
+    if ([self.adViewManagerDelegate respondsToSelector:@selector(videoAdDidStart)]) {
+        [self.adViewManagerDelegate videoAdDidStart];
+    }
+}
 
 - (void)videoCreativeDidComplete:(id<SWPBMAbstractCreative>)creative {
     if ([self.adViewManagerDelegate respondsToSelector:@selector(videoAdDidFinish)]) {

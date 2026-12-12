@@ -18,7 +18,7 @@ import XCTest
 
 import UIKit
 
-@testable @_spi(SWPBMInternal) import SellwildPrebid
+@_spi(SWPBMInternal) @testable import SellwildPrebid
 
 class ModalManagerTestDisplayInInterstitial: XCTestCase {
     

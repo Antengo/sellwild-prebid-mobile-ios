@@ -18,11 +18,11 @@ import XCTest
 class SWPBMCircularProgressBarViewTests: XCTestCase {
     
     func testInit() {
-        var circularProgressBarView = SWPBMCircularProgressBarView()
+        var circularProgressBarView = CircularProgressBarView()
         XCTAssertNotNil(circularProgressBarView)
         
         let viewRect = CGRect(x: 0, y: 0, width: 50, height: 50)
-        circularProgressBarView = SWPBMCircularProgressBarView(frame: viewRect)
+        circularProgressBarView = CircularProgressBarView(frame: viewRect)
         XCTAssertNotNil(circularProgressBarView)
     }
     
@@ -47,7 +47,7 @@ class SWPBMCircularProgressBarViewTests: XCTestCase {
         let countdown = true
         let duration: CGFloat = 10
         
-        let circularProgressBarView = SWPBMCircularProgressBarView()
+        let circularProgressBarView = CircularProgressBarView()
         XCTAssertNotNil(circularProgressBarView)
         
         // Setters
@@ -95,7 +95,7 @@ class SWPBMCircularProgressBarViewTests: XCTestCase {
     
     func testUpdateProgress() {
         let duration: CGFloat = 10
-        let circularProgressBarView = SWPBMCircularProgressBarView()
+        let circularProgressBarView = CircularProgressBarView()
         XCTAssertNotNil(circularProgressBarView)
         
         XCTAssertEqual(circularProgressBarView.value, 0)
@@ -115,9 +115,9 @@ class SWPBMCircularProgressBarViewTests: XCTestCase {
     }
     
     func testDataObject() {
-        let data = NSKeyedArchiver.archivedData(withRootObject: SWPBMCircularProgressBarView())
+        let data = NSKeyedArchiver.archivedData(withRootObject: CircularProgressBarView())
         XCTAssertNotNil(data)
         let object = NSKeyedUnarchiver.unarchiveObject(with: data)
-        XCTAssert(object is SWPBMCircularProgressBarView)
+        XCTAssert(object is CircularProgressBarView)
     }
 }

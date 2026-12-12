@@ -14,7 +14,7 @@
  */
 
 #import <XCTest/XCTest.h>
-#import "NSString+SWPBMExtensions.h"
+#import "SWSwiftImport.h"
 
 @interface NSString_SWPBMExtensionsObjCTest : XCTestCase
 
