@@ -16,7 +16,7 @@
 import Foundation
 import XCTest
 
-@testable @_spi(SWPBMInternal) import SellwildPrebid
+@_spi(SWPBMInternal) @testable import SellwildPrebid
 
 class MockBidRequester: NSObject, BidRequesterProtocol {
     typealias ExpectedCall = (@escaping (BidResponse?, Error?)->())->()

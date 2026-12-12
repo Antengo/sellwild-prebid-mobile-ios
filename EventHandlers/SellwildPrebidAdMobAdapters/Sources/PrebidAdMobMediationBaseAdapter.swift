@@ -33,7 +33,7 @@ public class PrebidAdMobMediationBaseAdapter: NSObject, GoogleMobileAds.Mediatio
     }
     
     public static func adSDKVersion() -> GoogleMobileAds.VersionNumber {
-        let sdkVersionComponents = Prebid
+        let sdkVersionComponents = SellwildPrebid
             .shared
             .version
             .components(separatedBy: ".")
@@ -54,7 +54,7 @@ public class PrebidAdMobMediationBaseAdapter: NSObject, GoogleMobileAds.Mediatio
     static func latestTestedGMAVersion() -> GoogleMobileAds.VersionNumber {
         GoogleMobileAds.VersionNumber(
             majorVersion: 13,
-            minorVersion: 3,
+            minorVersion: 11,
             patchVersion: 0
         )
     }

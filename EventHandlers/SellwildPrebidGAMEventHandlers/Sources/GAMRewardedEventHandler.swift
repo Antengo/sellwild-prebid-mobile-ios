@@ -19,6 +19,7 @@ import GoogleMobileAds
 import SellwildPrebidSDK
 
 @objcMembers
+@objc(SWPBGAMRewardedAdEventHandler)
 public class GAMRewardedAdEventHandler :
     NSObject,
     RewardedEventHandlerProtocol,

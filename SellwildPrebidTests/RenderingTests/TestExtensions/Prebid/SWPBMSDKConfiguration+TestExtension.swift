@@ -16,12 +16,12 @@
 import Foundation
 @testable import SellwildPrebid
 
-extension Prebid {
+extension SellwildPrebid {
     static let devintServerURL = "https://prebid.devint.openx.net/openrtb2/auction"
     static let devintAccountID = "4f112bad-8cd2-4c43-97d0-1ab72fd442ed"
     static let prodAccountID = "0689a263-318d-448b-a3d4-b02e8a709d9d"
     
-    static var mock: Prebid {
+    static var mock: SellwildPrebid {
         Prebid.reset()
         return SellwildPrebid.shared
     }
@@ -42,6 +42,7 @@ extension Prebid {
         SellwildPrebid.shared.clearStoredBidResponses()
         SellwildPrebid.shared.includeWinners = false
         SellwildPrebid.shared.includeBidderKeys = false
+        SellwildPrebid.shared.eidsPlacement = .compatible
                 
         SellwildPrebid.shared.creativeFactoryTimeout = 6.0
         SellwildPrebid.shared.creativeFactoryTimeoutPreRenderContent = 30.0

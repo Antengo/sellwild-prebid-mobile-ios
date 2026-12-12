@@ -29,8 +29,15 @@
     displayProperties.interstitialLayout = [self calculateLayoutFromSize:adConfiguration.size];
 }
 
-//FIXME: - Need to figure out how to determine orientation properly. Autorotate is enabled for now.
 + (SWPBMInterstitialLayout)calculateLayoutFromSize:(CGSize)size {
+    if ([self isPortrait:size]) {
+        return SWPBMInterstitialLayoutPortrait;
+    }
+
+    if ([self isLandscape:size]) {
+        return SWPBMInterstitialLayoutLandscape;
+    }
+
     return SWPBMInterstitialLayoutAspectRatio;
 }
 

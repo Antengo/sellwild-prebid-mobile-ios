@@ -14,7 +14,7 @@
   */
 
 import XCTest
-@testable import SellwildPrebid
+@testable @_spi(SWPBMInternal) import SellwildPrebid
 
 class PrebidParameterBuilderTest: XCTestCase {
     
@@ -30,7 +30,7 @@ class PrebidParameterBuilderTest: XCTestCase {
     
     override func tearDown() {
         UtilitiesForTesting.resetTargeting(targeting)
-        sdkConfiguration.requireServerSideBidCache = false
+        sdkConfiguration.filterOutUncachedBids = false
         Prebid.reset()
     }
     
@@ -171,8 +171,8 @@ class PrebidParameterBuilderTest: XCTestCase {
         SWPBMAssertEq(video.delivery, [3])
         SWPBMAssertEq(video.battr, [15, 16])
         SWPBMAssertEq(video.skip, 0)
-        XCTAssertEqual(video.pos.intValue, AdPosition.header.rawValue)
-        XCTAssertEqual(video.pos.intValue, 4)
+        XCTAssertEqual(video.pos!.intValue, AdPosition.header.rawValue)
+        XCTAssertEqual(video.pos!.intValue, 4)
     }
     
     func testFirstPartyData() {
@@ -212,15 +212,38 @@ class PrebidParameterBuilderTest: XCTestCase {
         }
     }
 
+    /// A nil `pbAdSlot` must *remove* the key from `imp.ext.data`, not store a boxed nil.
+    /// The builder writes `nextImp.extData?["pbadslot"] = adConfiguration.getPbAdSlot()`;
+    /// assigning a `String?` through `NSMutableDictionary`'s `Any?` subscript relies on
+    /// Swift's optional-to-optional conversion to delete the entry, matching the ObjC
+    /// original. Injecting the optional into `Any` instead would silently insert a key.
+    func testPbAdSlotIsOmittedWhenNil() {
+        let configId = "b6260e2b-bc4c-4d10-bdb5-f7bdd62f5ed4"
+        let adUnitConfig = AdUnitConfig(configId: configId, size: CGSize(width: 320, height: 50))
+
+        XCTAssertNil(adUnitConfig.getPbAdSlot())
+
+        let bidRequest = buildBidRequest(with: adUnitConfig)
+
+        bidRequest.imp.forEach { imp in
+            guard let extData = imp.extData as? [String: Any] else {
+                XCTFail("ext.data dictionary is nil.")
+                return
+            }
+
+            XCTAssertFalse(extData.keys.contains("pbadslot"))
+        }
+    }
+
     func testSourceOMID() {
         let configId = "b6260e2b-bc4c-4d10-bdb5-f7bdd62f5ed4"
         let adUnitConfig = AdUnitConfig(configId: configId, size: CGSize(width: 320, height: 50))
         Targeting.shared.omidPartnerName = "Prebid"
-        Targeting.shared.omidPartnerVersion = SWPBMFunctions.sdkVersion()
+        Targeting.shared.omidPartnerVersion = PrebidConstants.PREBID_VERSION
         var bidRequest = buildBidRequest(with: adUnitConfig)
 
         XCTAssertEqual(bidRequest.source.extOMID.omidpn, "Prebid")
-        XCTAssertEqual(bidRequest.source.extOMID.omidpv, SWPBMFunctions.sdkVersion())
+        XCTAssertEqual(bidRequest.source.extOMID.omidpv, PrebidConstants.PREBID_VERSION)
 
         targeting.omidPartnerVersion = "test omid version"
         targeting.omidPartnerName = "test omid name"
@@ -375,21 +398,19 @@ class PrebidParameterBuilderTest: XCTestCase {
         XCTAssertNotNil(cache["vastxml"])
     }
     
-    func testRequireServerSideBidCacheEnablesCaching() {
-        sdkConfiguration.requireServerSideBidCache = true
+    func testFilterOutUncachedBidsAloneDoesNotEnableCaching() {
+        // filterOutUncachedBids only controls response-side filtering for Original API.
+        // It must not, by itself, trigger a cache request; Original API already asks PBS
+        // to cache via useCacheForReportingWithRenderingAPI (see testCachingForOriginalAPI).
+        sdkConfiguration.useCacheForReportingWithRenderingAPI = false
+        sdkConfiguration.filterOutUncachedBids = true
 
         let configId = "b6260e2b-bc4c-4d10-bdb5-f7bdd62f5ed4"
         let adUnitConfig = AdUnitConfig(configId: configId, size: CGSize(width: 320, height: 50))
 
         let bidRequest = buildBidRequest(with: adUnitConfig)
-        
-        guard let cache = bidRequest.extPrebid.cache else {
-            XCTFail("Cache shouldn't be nil if requireServerSideBidCache is turned on.")
-            return
-        }
-        
-        XCTAssertNotNil(cache["bids"])
-        XCTAssertNotNil(cache["vastxml"])
+
+        XCTAssertNil(bidRequest.extPrebid.cache, "filterOutUncachedBids alone should not add a cache request object.")
     }
     
     func testCachingForOriginalAPI() {
@@ -609,7 +630,7 @@ class PrebidParameterBuilderTest: XCTestCase {
 
     func testDefaultVideoParameters_RenderingAPI() {
         let adUnit = BannerView(frame: CGRect(origin: .zero, size: CGSize(width: 300, height: 250)), configID: "configId", adSize: CGSize(width: 300, height: 250))
-        adUnit.adFormat = .video
+        adUnit.adFormats = [.video]
         let bidRequest = buildBidRequest(with: adUnit.adUnitConfig)
 
         //Check that this is counted as an interstitial
@@ -810,6 +831,71 @@ class PrebidParameterBuilderTest: XCTestCase {
         XCTAssert(bidRequest.extPrebid.targeting["includeformat"] as! Bool == true)
     }
 
+    func testMultiformatBannerView() {
+        let size = CGSize(width: 300, height: 250)
+        let bannerView = BannerView(frame: CGRect(origin: .zero, size: size), configID: "configID", adSize: size)
+        bannerView.adFormats = [.banner, .video]
+        
+        let bidRequest = buildBidRequest(with: bannerView.adUnitConfig)
+        
+        // includeformat makes PBS return hb_format so ad server line items can target the winning format
+        XCTAssertEqual(bidRequest.extPrebid.targeting["includeformat"] as? Bool, true)
+        
+        SWPBMAssertEq(bidRequest.imp.count, 1)
+        guard let imp = bidRequest.imp.first else {
+            XCTFail("No Imp object!")
+            return
+        }
+        SWPBMAssertEq(imp.instl, 0)
+        XCTAssertNil(imp.native)
+        
+        // imp.banner carries the ad size and rendering API signals
+        guard let banner = imp.banner else {
+            XCTFail("No banner object!")
+            return
+        }
+        SWPBMAssertEq(banner.format.count, 1)
+        SWPBMAssertEq(banner.format.first?.w, 300)
+        SWPBMAssertEq(banner.format.first?.h, 250)
+        SWPBMAssertEq(banner.api, PrebidConstants.supportedRenderingBannerAPISignals.map { NSNumber(value: $0.value) })
+        
+        // imp.video carries the outstream defaults for the same size
+        guard let video = imp.video else {
+            XCTFail("No video object!")
+            return
+        }
+        SWPBMAssertEq(video.w, 300)
+        SWPBMAssertEq(video.h, 250)
+        SWPBMAssertEq(video.mimes, PrebidConstants.SUPPORTED_VIDEO_MIME_TYPES)
+        SWPBMAssertEq(video.protocols, [2,5])
+        SWPBMAssertEq(video.delivery!, [3])
+        SWPBMAssertEq(video.pos, 7)
+        SWPBMAssertEq(video.playbackend, 2)
+    }
+    
+    func testMultiformatMediationBannerAdUnit() {
+        let size = CGSize(width: 320, height: 50)
+        let adUnit = MediationBannerAdUnit(configID: "configID", size: size, mediationDelegate: MockMediationUtils(adObject: MockAdObject()))
+        adUnit.adFormats = [.banner, .video]
+        
+        let bidRequest = buildBidRequest(with: adUnit.adUnitConfig)
+        
+        XCTAssertEqual(bidRequest.extPrebid.targeting["includeformat"] as? Bool, true)
+        
+        SWPBMAssertEq(bidRequest.imp.count, 1)
+        guard let imp = bidRequest.imp.first else {
+            XCTFail("No Imp object!")
+            return
+        }
+        XCTAssertNotNil(imp.banner)
+        XCTAssertNotNil(imp.video)
+        XCTAssertNil(imp.native)
+        SWPBMAssertEq(imp.banner?.format.first?.w, 320)
+        SWPBMAssertEq(imp.banner?.format.first?.h, 50)
+        SWPBMAssertEq(imp.video?.w, 320)
+        SWPBMAssertEq(imp.video?.h, 50)
+    }
+    
     func testIncludewinnersAndIncludeBidderKeysAreNil() {
         //Default value
         SellwildPrebid.shared.includeWinners = false
@@ -1035,9 +1121,9 @@ class PrebidParameterBuilderTest: XCTestCase {
 
     // MARK: - Helpers
     
-    func buildBidRequest(with adUnitConfig: AdUnitConfig) -> SWPBMORTBBidRequest {
-        let bidRequest = SWPBMORTBBidRequest()
-        SWPBMBasicParameterBuilder(
+    func buildBidRequest(with adUnitConfig: AdUnitConfig) -> ORTBBidRequest {
+        let bidRequest = ORTBBidRequest()
+        BasicParameterBuilder(
             adConfiguration: adUnitConfig.adConfiguration,
             sdkConfiguration: sdkConfiguration,
             sdkVersion: "MOCK_SDK_VERSION",
@@ -1049,8 +1135,13 @@ class PrebidParameterBuilderTest: XCTestCase {
             deviceAccessManager: MockDeviceAccessManager(rootViewController: nil)
         )
         .build(bidRequest)
-        
-        SWPBMPrebidParameterBuilder(
+
+        // Owns regs.ext["gdpr"] / regs.ext["us_privacy"] / user.ext["consent"]. Kept in the same
+        // position relative to the other builders as in ParameterBuilderService.
+        UserConsentParameterBuilder()
+            .build(bidRequest)
+
+        PrebidParameterBuilder(
             adConfiguration: adUnitConfig,
             sdkConfiguration: sdkConfiguration,
             targeting: targeting,

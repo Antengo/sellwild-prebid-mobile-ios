@@ -14,6 +14,7 @@
  */
 
 #import <Foundation/Foundation.h>
+#import <UIKit/UIKit.h>
 
 #import "SWPBMConstants.h"
 #import "SWPBMCreativeFactory.h"

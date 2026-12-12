@@ -19,15 +19,15 @@ import XCTest
 class SWPBMCircularProgressBarLayerTests: XCTestCase {
     
     func testNeedsDisplayForKey() {
-        XCTAssertTrue(SWPBMCircularProgressBarLayer.needsDisplay(forKey: "value"))
-        XCTAssertFalse(SWPBMCircularProgressBarLayer.needsDisplay(forKey: "nonNeedsDisplay"))
+        XCTAssertTrue(CircularProgressBarLayer.needsDisplay(forKey: "value"))
+        XCTAssertFalse(CircularProgressBarLayer.needsDisplay(forKey: "nonNeedsDisplay"))
     }
     
     func testProperties() {
-        let circularProgressBarView = SWPBMCircularProgressBarView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+        let circularProgressBarView = CircularProgressBarView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
         XCTAssertNotNil(circularProgressBarView)
         
-        guard let circularProgressBarLayer = circularProgressBarView.layer as? SWPBMCircularProgressBarLayer else {
+        guard let circularProgressBarLayer = circularProgressBarView.layer as? CircularProgressBarLayer else {
             XCTFail()
             return
         }
@@ -86,10 +86,10 @@ class SWPBMCircularProgressBarLayerTests: XCTestCase {
     func testUpdateProgress() {
         
         let viewRect = CGRect(x: 0, y: 0, width: 50, height: 50)
-        let circularProgressBarView = SWPBMCircularProgressBarView(frame: viewRect)
+        let circularProgressBarView = CircularProgressBarView(frame: viewRect)
         XCTAssertNotNil(circularProgressBarView)
         
-        guard let circularProgressBarLayer = circularProgressBarView.layer as? SWPBMCircularProgressBarLayer else {
+        guard let circularProgressBarLayer = circularProgressBarView.layer as? CircularProgressBarLayer else {
             XCTFail()
             return
         }

@@ -16,7 +16,6 @@
 #import "SWPBMCreativeFactoryJob.h"
 #import "SWPBMHTMLCreative.h"
 #import "SWPBMVideoCreative.h"
-#import "SWPBMDownloadDataHelper.h"
 #import "SWPBMMacros.h"
 #import "SWLog+Extensions.h"
 

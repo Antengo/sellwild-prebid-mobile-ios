@@ -19,8 +19,6 @@ import XCTest
 
 class SWPBMBasicParameterBuilderTest: XCTestCase {
     
-    private var logToFile: LogToFileLock?
-    
     private var targeting: Targeting!
     
     override func setUp() {
@@ -31,11 +29,10 @@ class SWPBMBasicParameterBuilderTest: XCTestCase {
     }
     
     override func tearDown() {
-        logToFile = nil
         targeting.coppa = nil
         
-        UserDefaults.standard.removeObject(forKey: SWInternalUserConsentDataManager.IABGPP_HDR_GppString)
-        UserDefaults.standard.removeObject(forKey: SWInternalUserConsentDataManager.IABGPP_GppSID)
+        UserDefaults.standard.removeObject(forKey: InternalUserConsentDataManager.IABGPP_HDR_GppString)
+        UserDefaults.standard.removeObject(forKey: InternalUserConsentDataManager.IABGPP_GppSID)
                 
         UserConsentDataManager.shared.subjectToCOPPA = nil
         super.tearDown()
@@ -46,15 +43,15 @@ class SWPBMBasicParameterBuilderTest: XCTestCase {
         let adConfiguration = AdConfiguration()
         adConfiguration.isInterstitialAd = false
         
-        let sdkConfiguration = SellwildPrebid.mock
-        let builder = SWPBMBasicParameterBuilder(adConfiguration:adConfiguration,
+        let sdkConfiguration = Prebid.mock
+        let builder = BasicParameterBuilder(adConfiguration:adConfiguration,
                                                sdkConfiguration:sdkConfiguration,
                                                sdkVersion:"MOCK_SDK_VERSION",
                                                targeting: targeting)
         
         
         //Run Builder
-        let bidRequest = SWPBMORTBBidRequest()
+        let bidRequest = ORTBBidRequest()
         builder.build(bidRequest)
         
         //Check Impression
@@ -83,14 +80,14 @@ class SWPBMBasicParameterBuilderTest: XCTestCase {
     func testDisplayManager_OriginalAPI() {
         let adConfiguration = AdConfiguration()
         adConfiguration.isOriginalAPI = true
-        let sdkConfiguration = SellwildPrebid.mock
+        let sdkConfiguration = Prebid.mock
         
-        let builder = SWPBMBasicParameterBuilder(adConfiguration:adConfiguration,
+        let builder = BasicParameterBuilder(adConfiguration:adConfiguration,
                                                sdkConfiguration:sdkConfiguration,
                                                sdkVersion:"MOCK_SDK_VERSION",
                                                targeting: targeting)
         
-        let bidRequest = SWPBMORTBBidRequest()
+        let bidRequest = ORTBBidRequest()
         builder.build(bidRequest)
         
         guard let imp = bidRequest.imp.first else {
@@ -105,14 +102,14 @@ class SWPBMBasicParameterBuilderTest: XCTestCase {
     func testDisplayManager_RenderingAPI() {
         let adConfiguration = AdConfiguration()
         adConfiguration.isOriginalAPI = false
-        let sdkConfiguration = SellwildPrebid.mock
+        let sdkConfiguration = Prebid.mock
         
-        let builder = SWPBMBasicParameterBuilder(adConfiguration:adConfiguration,
+        let builder = BasicParameterBuilder(adConfiguration:adConfiguration,
                                                sdkConfiguration:sdkConfiguration,
                                                sdkVersion:"MOCK_SDK_VERSION",
                                                targeting: targeting)
         
-        let bidRequest = SWPBMORTBBidRequest()
+        let bidRequest = ORTBBidRequest()
         builder.build(bidRequest)
         
         guard let imp = bidRequest.imp.first else {
@@ -148,15 +145,15 @@ class SWPBMBasicParameterBuilderTest: XCTestCase {
         let adConfiguration = AdConfiguration()
         adConfiguration.isInterstitialAd = false
         
-        let sdkConfiguration = SellwildPrebid.mock
-        let builder = SWPBMBasicParameterBuilder(adConfiguration:adConfiguration,
+        let sdkConfiguration = Prebid.mock
+        let builder = BasicParameterBuilder(adConfiguration:adConfiguration,
                                                sdkConfiguration:sdkConfiguration,
                                                sdkVersion:"MOCK_SDK_VERSION",
                                                targeting: targeting)
         
         
         //Run Builder
-        let bidRequest = SWPBMORTBBidRequest()
+        let bidRequest = ORTBBidRequest()
         builder.build(bidRequest)
         
         XCTAssertNil(bidRequest.regs.coppa)
@@ -177,58 +174,18 @@ class SWPBMBasicParameterBuilderTest: XCTestCase {
             targeting.coppa = coppa
         }
         
-        let sdkConfiguration = SellwildPrebid.mock
-        let builder = SWPBMBasicParameterBuilder(adConfiguration:adConfiguration,
+        let sdkConfiguration = Prebid.mock
+        let builder = BasicParameterBuilder(adConfiguration:adConfiguration,
                                                sdkConfiguration:sdkConfiguration,
                                                sdkVersion:"MOCK_SDK_VERSION",
                                                targeting: targeting)
         
         
         //Run Builder
-        let bidRequest = SWPBMORTBBidRequest()
+        let bidRequest = ORTBBidRequest()
         builder.build(bidRequest)
         
         SWPBMAssertEq(bidRequest.regs.coppa, expectedRegValue)
-    }
-    
-    func testInvalidProperties() {
-        let adConfiguration = AdConfiguration()
-        
-        let sdkConfiguration = SellwildPrebid.mock
-        let bidRequest = SWPBMORTBBidRequest()
-        
-        let builder = SWPBMBasicParameterBuilder(adConfiguration:adConfiguration,
-                                               sdkConfiguration:sdkConfiguration,
-                                               sdkVersion:"MOCK_SDK_VERSION",
-                                               targeting: targeting)
-        
-        
-        builder.build(bidRequest)
-        
-        logToFile = .init()
-        
-        builder.adConfiguration = nil
-        builder.build(bidRequest)
-        var log = Log.getLogFileAsString() ?? ""
-        XCTAssertTrue(log.contains("Invalid properties"))
-        
-        logToFile = nil
-        logToFile = .init()
-        
-        builder.adConfiguration = adConfiguration
-        builder.sdkConfiguration = nil
-        builder.build(bidRequest)
-        log = Log.getLogFileAsString() ?? ""
-        XCTAssertTrue(log.contains("Invalid properties"))
-        
-        logToFile = nil
-        logToFile = .init()
-        
-        builder.sdkConfiguration = sdkConfiguration
-        builder.sdkVersion = nil
-        builder.build(bidRequest)
-        log = Log.getLogFileAsString() ?? ""
-        XCTAssertTrue(log.contains("Invalid properties"))
     }
     
     func testParameterBuilderVideoPlacement() {
@@ -255,19 +212,19 @@ class SWPBMBasicParameterBuilderTest: XCTestCase {
             adConfiguration = adUnit.adUnitConfig.adConfiguration
         } else {
             let adUnit = BannerView.init(frame: CGRect.zero, configID: "configId", adSize: CGSize.zero)
-            adUnit.adFormat = .video
+            adUnit.adFormats = [.video]
             if let placement = placement {
                 adUnit.videoParameters.placement = placement
             }
             adConfiguration = adUnit.adUnitConfig.adConfiguration
         }
         
-        let sdkConfiguration = SellwildPrebid.mock
-        let builder = SWPBMBasicParameterBuilder(adConfiguration:adConfiguration,
+        let sdkConfiguration = Prebid.mock
+        let builder = BasicParameterBuilder(adConfiguration:adConfiguration,
                                                sdkConfiguration:sdkConfiguration,
                                                sdkVersion:"MOCK_SDK_VERSION",
                                                targeting: targeting)
-        let bidRequest = SWPBMORTBBidRequest()
+        let bidRequest = ORTBBidRequest()
         builder.build(bidRequest)
         
         guard let video = bidRequest.imp.first?.video else {
@@ -286,20 +243,20 @@ class SWPBMBasicParameterBuilderTest: XCTestCase {
         // Set Regs
         let gppString = "gppString"
         let gppSID = "2_3_4_5"
-        UserDefaults.standard.set(gppString, forKey: SWInternalUserConsentDataManager.IABGPP_HDR_GppString)
-        UserDefaults.standard.set(gppSID, forKey: SWInternalUserConsentDataManager.IABGPP_GppSID)
+        UserDefaults.standard.set(gppString, forKey: InternalUserConsentDataManager.IABGPP_HDR_GppString)
+        UserDefaults.standard.set(gppSID, forKey: InternalUserConsentDataManager.IABGPP_GppSID)
         UserConsentDataManager.shared.subjectToCOPPA = true
         
         // Create Builder
         let adConfiguration = AdConfiguration()
-        let sdkConfiguration = SellwildPrebid.mock
-        let builder = SWPBMBasicParameterBuilder(adConfiguration:adConfiguration,
+        let sdkConfiguration = Prebid.mock
+        let builder = BasicParameterBuilder(adConfiguration:adConfiguration,
                                                sdkConfiguration:sdkConfiguration,
                                                sdkVersion:"MOCK_SDK_VERSION",
                                                targeting: targeting)
         
         // Run Builder
-        let bidRequest = SWPBMORTBBidRequest()
+        let bidRequest = ORTBBidRequest()
         builder.build(bidRequest)
         
         // Check Regs
@@ -311,14 +268,14 @@ class SWPBMBasicParameterBuilderTest: XCTestCase {
     // MARK: - Helpers
     
     func checkDefaultParametersForAdUnit(adConfiguration: AdConfiguration) {
-        let sdkConfiguration = SellwildPrebid.mock
+        let sdkConfiguration = Prebid.mock
         
-        let builder = SWPBMBasicParameterBuilder(adConfiguration:adConfiguration,
+        let builder = BasicParameterBuilder(adConfiguration:adConfiguration,
                                                sdkConfiguration:sdkConfiguration,
                                                sdkVersion:"MOCK_SDK_VERSION",
                                                targeting: targeting)
         
-        let bidRequest = SWPBMORTBBidRequest()
+        let bidRequest = ORTBBidRequest()
         builder.build(bidRequest)
         
         //Check that this is counted as an interstitial

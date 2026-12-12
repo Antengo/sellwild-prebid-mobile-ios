@@ -16,7 +16,7 @@
 
 import Foundation
 
-@testable @_spi(SWPBMInternal) import SellwildPrebid
+@_spi(SWPBMInternal) @testable import SellwildPrebid
 
 // Because the SWPBMAbstractCreative_Objc's conformance to SWPBMAbstractCreative is declared in
 // objc with a forward declaration, the compiler doesn't let us call SWPBMAbstractCreative methods

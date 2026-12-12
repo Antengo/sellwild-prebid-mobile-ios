@@ -16,7 +16,7 @@
 import Foundation
 import XCTest
 
-@testable @_spi(SWPBMInternal) import SellwildPrebid
+@_spi(SWPBMInternal) @testable import SellwildPrebid
 
 class AdLoadFlowControllerTest: XCTestCase {
     private typealias CompositeMock = SWPBMAdLoadFlowControllerTest_CompositeMock
@@ -71,7 +71,7 @@ class AdLoadFlowControllerTest: XCTestCase {
             })),
             .makeBidRequester(handler: { config, mockRequester in mockRequester }),
             .bidRequester(call: (requesterOffset: 0, { completion in
-                let bidResponse = try! SWPBMBidResponseTransformer.transform(SWPBMBidResponseTransformer.someValidResponse)
+                let bidResponse = try! BidResponseTransformer.transform(BidResponseTransformer.someValidResponse)
                 completion(bidResponse, nil)
             })),
             .flowControllerDelegate(call: .shouldContinue(handler: { loader in
@@ -149,7 +149,7 @@ class AdLoadFlowControllerTest: XCTestCase {
             })),
             .makeBidRequester(handler: { config, mockRequester in mockRequester }),
             .bidRequester(call: (requesterOffset: 0, { completion in
-                let bidResponse = try! SWPBMBidResponseTransformer.transform(SWPBMBidResponseTransformer.someValidResponse)
+                let bidResponse = try! BidResponseTransformer.transform(BidResponseTransformer.someValidResponse)
                 completion(bidResponse, nil)
             })),
             .flowControllerDelegate(call: .shouldContinue(handler: { loader in
@@ -227,10 +227,10 @@ class AdLoadFlowControllerTest: XCTestCase {
             })),
             .makeBidRequester(handler: { config, mockRequester in mockRequester }),
             .bidRequester(call: (requesterOffset: 0, { completion in
-                let rawResponse = SWPBMBidResponseTransformer.invalidAccountIDResponse(accountID: "some id")
+                let rawResponse = BidResponseTransformer.invalidAccountIDResponse(accountID: "some id")
                 var bidResponse: BidResponse?
                 do {
-                    bidResponse = try SWPBMBidResponseTransformer.transform(rawResponse)
+                    bidResponse = try BidResponseTransformer.transform(rawResponse)
                 } catch {
                     completion(nil, error)
                     return
@@ -299,10 +299,10 @@ class AdLoadFlowControllerTest: XCTestCase {
             })),
             .makeBidRequester(handler: { config, mockRequester in mockRequester }),
             .bidRequester(call: (requesterOffset: 0, { completion in
-                let rawResponse = SWPBMBidResponseTransformer.invalidAccountIDResponse(accountID: "some id")
+                let rawResponse = BidResponseTransformer.invalidAccountIDResponse(accountID: "some id")
                 var bidResponse: BidResponse?
                 do {
-                    bidResponse = try SWPBMBidResponseTransformer.transform(rawResponse)
+                    bidResponse = try BidResponseTransformer.transform(rawResponse)
                 } catch {
                     fakeError = error
                     completion(nil, error)
@@ -364,7 +364,7 @@ class AdLoadFlowControllerTest: XCTestCase {
             })),
             .makeBidRequester(handler: { config, mockRequester in mockRequester }),
             .bidRequester(call: (requesterOffset: 0, { completion in
-                let bidResponse = try! SWPBMBidResponseTransformer.transform(SWPBMBidResponseTransformer.someValidResponse)
+                let bidResponse = try! BidResponseTransformer.transform(BidResponseTransformer.someValidResponse)
                 completion(bidResponse, nil)
             })),
             .flowControllerDelegate(call: .shouldContinue(handler: { loader in
@@ -434,7 +434,7 @@ class AdLoadFlowControllerTest: XCTestCase {
             })),
             .makeBidRequester(handler: { config, mockRequester in mockRequester }),
             .bidRequester(call: (requesterOffset: 0, { completion in
-                let bidResponse = try! SWPBMBidResponseTransformer.transform(SWPBMBidResponseTransformer.someValidResponse)
+                let bidResponse = try! BidResponseTransformer.transform(BidResponseTransformer.someValidResponse)
                 completion(bidResponse, nil)
             })),
             .flowControllerDelegate(call: .shouldContinue(handler: { loader in
@@ -509,10 +509,10 @@ class AdLoadFlowControllerTest: XCTestCase {
             })),
             .makeBidRequester(handler: { config, mockRequester in mockRequester }),
             .bidRequester(call: (requesterOffset: 0, { completion in
-                let rawResponse = SWPBMBidResponseTransformer.invalidAccountIDResponse(accountID: "some id")
+                let rawResponse = BidResponseTransformer.invalidAccountIDResponse(accountID: "some id")
                 var bidResponse: BidResponse?
                 do {
-                    bidResponse = try SWPBMBidResponseTransformer.transform(rawResponse)
+                    bidResponse = try BidResponseTransformer.transform(rawResponse)
                 } catch {
                     fakeError = error
                     completion(nil, error)
@@ -610,7 +610,7 @@ class AdLoadFlowControllerTest: XCTestCase {
             })),
             .makeBidRequester(handler: { config, mockRequester in mockRequester }),
             .bidRequester(call: (requesterOffset: 0, { completion in
-                let bidResponse = try! SWPBMBidResponseTransformer.transform(SWPBMBidResponseTransformer.someValidResponse)
+                let bidResponse = try! BidResponseTransformer.transform(BidResponseTransformer.someValidResponse)
                 completion(bidResponse, nil)
             })),
             .flowControllerDelegate(call: .shouldContinue(handler: { loader in
@@ -670,7 +670,7 @@ class AdLoadFlowControllerTest: XCTestCase {
             })),
             .makeBidRequester(handler: { config, mockRequester in mockRequester }),
             .bidRequester(call: (requesterOffset: 0, { completion in
-                let bidResponse = try! SWPBMBidResponseTransformer.transform(SWPBMBidResponseTransformer
+                let bidResponse = try! BidResponseTransformer.transform(BidResponseTransformer
                                                                             .noWinningBidResponse)
                 completion(bidResponse, nil)
             })),
@@ -734,7 +734,7 @@ class AdLoadFlowControllerTest: XCTestCase {
             .makeBidRequester(handler: { config, mockRequester in mockRequester }),
             .bidRequester(call: (requesterOffset: 0, { completion in
                 flowController.refresh()
-                let bidResponse = try! SWPBMBidResponseTransformer.transform(SWPBMBidResponseTransformer.someValidResponse)
+                let bidResponse = try! BidResponseTransformer.transform(BidResponseTransformer.someValidResponse)
                 completion(bidResponse, nil)
             })),
             .flowControllerDelegate(call: .shouldContinue(handler: { loader in
@@ -808,7 +808,7 @@ class AdLoadFlowControllerTest: XCTestCase {
             .makeBidRequester(handler: { config, mockRequester in mockRequester }),
             .bidRequester(call: (requesterOffset: 0, { completion in
                 flowController.refresh()
-                let bidResponse = try! SWPBMBidResponseTransformer.transform(SWPBMBidResponseTransformer.someValidResponse)
+                let bidResponse = try! BidResponseTransformer.transform(BidResponseTransformer.someValidResponse)
                 completion(bidResponse, nil)
             })),
             .flowControllerDelegate(call: .shouldContinue(handler: { loader in

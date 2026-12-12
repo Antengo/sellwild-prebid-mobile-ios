@@ -28,10 +28,10 @@ limitations under the License.
 }
 
 - (void)tearDown {
-    Targeting.shared.coppa = nil;
-    Targeting.shared.subjectToGDPR = nil;
-    Targeting.shared.gdprConsentString = nil;
-    Targeting.shared.purposeConsents = nil;
+    SWPBTargeting.shared.coppa = nil;
+    SWPBTargeting.shared.subjectToGDPR = nil;
+    SWPBTargeting.shared.gdprConsentString = nil;
+    SWPBTargeting.shared.purposeConsents = nil;
     
     [[NSUserDefaults standardUserDefaults] removeObjectForKey:@"IABConsent_SubjectToGDPR"];
     [[NSUserDefaults standardUserDefaults] removeObjectForKey:@"IABConsent_SubjectToGDPR"];
@@ -41,9 +41,9 @@ limitations under the License.
     [[NSUserDefaults standardUserDefaults] removeObjectForKey:@"IABTCF_PurposeConsents"];
     [[NSUserDefaults standardUserDefaults] synchronize];
     
-    [Targeting.shared clearAppExtData];
-    [Targeting.shared clearAppKeywords];
-    [Targeting.shared clearAccessControlList];
+    [SWPBTargeting.shared clearAppExtData];
+    [SWPBTargeting.shared clearAppKeywords];
+    [SWPBTargeting.shared clearAccessControlList];
 }
 
 - (void)testStoreURL {
@@ -51,8 +51,8 @@ limitations under the License.
     NSString *storeURL = @"https://itunes.apple.com/app/id123456789";
     
     //when
-    Targeting.shared.storeURL = storeURL;
-    NSString *result = Targeting.shared.storeURL;
+    SWPBTargeting.shared.storeURL = storeURL;
+    NSString *result = SWPBTargeting.shared.storeURL;
 
     //then
     XCTAssertEqualObjects(storeURL, result);
@@ -63,8 +63,8 @@ limitations under the License.
     NSString *domain = @"appdomain.com";
     
     //when
-    Targeting.shared.domain = domain;
-    NSString *result = Targeting.shared.domain;
+    SWPBTargeting.shared.domain = domain;
+    NSString *result = SWPBTargeting.shared.domain;
 
     //then
     XCTAssertEqualObjects(domain, result);
@@ -75,8 +75,8 @@ limitations under the License.
     NSString *itunesID = @"54673893";
     
     //when
-    Targeting.shared.itunesID = itunesID;
-    NSString *result = Targeting.shared.itunesID;
+    SWPBTargeting.shared.itunesID = itunesID;
+    NSString *result = SWPBTargeting.shared.itunesID;
 
     //then
     XCTAssertEqualObjects(itunesID, result);
@@ -88,12 +88,12 @@ limitations under the License.
     NSString *partnerVersion = @"1.0";
     
     //when
-    Targeting.shared.omidPartnerName = partnerName;
-    Targeting.shared.omidPartnerVersion = partnerVersion;
+    SWPBTargeting.shared.omidPartnerName = partnerName;
+    SWPBTargeting.shared.omidPartnerVersion = partnerVersion;
 
     //then
-    XCTAssertEqualObjects(partnerName, Targeting.shared.omidPartnerName);
-    XCTAssertEqualObjects(partnerVersion, Targeting.shared.omidPartnerVersion);
+    XCTAssertEqualObjects(partnerName, SWPBTargeting.shared.omidPartnerName);
+    XCTAssertEqualObjects(partnerVersion, SWPBTargeting.shared.omidPartnerVersion);
 }
 
 - (void)testLocation {
@@ -102,23 +102,23 @@ limitations under the License.
     CLLocation *location = [[CLLocation alloc] initWithLatitude:100 longitude:100];
     
     //when
-    Targeting.shared.location = location;
+    SWPBTargeting.shared.location = location;
     
     //then
-    XCTAssertEqual(location, Targeting.shared.location);
+    XCTAssertEqual(location, SWPBTargeting.shared.location);
     
 }
 
 //MARK: - COPPA
 - (void)testSubjectToCOPPA {
     //given
-    Targeting.shared.coppa = @(1);
+    SWPBTargeting.shared.coppa = @(1);
     
     //then
-    XCTAssertTrue([Targeting.shared.coppa isEqual:@(1)]);
+    XCTAssertTrue([SWPBTargeting.shared.coppa isEqual:@(1)]);
     
     //defer
-    Targeting.shared.coppa = nil;
+    SWPBTargeting.shared.coppa = nil;
 }
 
 //MARK: - GDPR Subject
@@ -131,17 +131,17 @@ limitations under the License.
     NSNumber *subjectToGDPR4 = nil;
     
     //when
-    [Targeting.shared setSubjectToGDPR:subjectToGDPR1];
-    NSNumber *result1 = [Targeting.shared getSubjectToGDPR];
+    [SWPBTargeting.shared setSubjectToGDPR:subjectToGDPR1];
+    NSNumber *result1 = [SWPBTargeting.shared getSubjectToGDPR];
     
-    [Targeting.shared setSubjectToGDPR:[NSNumber numberWithBool:subjectToGDPR2]];
-    BOOL result2 = [[Targeting.shared getSubjectToGDPR] boolValue];
+    [SWPBTargeting.shared setSubjectToGDPR:[NSNumber numberWithBool:subjectToGDPR2]];
+    BOOL result2 = [[SWPBTargeting.shared getSubjectToGDPR] boolValue];
     
-    [Targeting.shared setSubjectToGDPR:subjectToGDPR3];
-    BOOL result3 = [Targeting.shared getSubjectToGDPR];
+    [SWPBTargeting.shared setSubjectToGDPR:subjectToGDPR3];
+    BOOL result3 = [SWPBTargeting.shared getSubjectToGDPR];
     
-    [Targeting.shared setSubjectToGDPR:subjectToGDPR4];
-    NSNumber *result4 = [Targeting.shared getSubjectToGDPR];
+    [SWPBTargeting.shared setSubjectToGDPR:subjectToGDPR4];
+    NSNumber *result4 = [SWPBTargeting.shared getSubjectToGDPR];
 
     //then
     XCTAssertEqualObjects(subjectToGDPR1, result1);
@@ -154,46 +154,46 @@ limitations under the License.
 //MARK: - GDPR Consent
 - (void)testGdprConsentStringPB {
     //given
-    Targeting.shared.gdprConsentString = @"testconsent PB";
+    SWPBTargeting.shared.gdprConsentString = @"testconsent PB";
     
     //when
-    NSString *gdprConsent = Targeting.shared.gdprConsentString;
+    NSString *gdprConsent = SWPBTargeting.shared.gdprConsentString;
 
     //then
     XCTAssertEqualObjects(@"testconsent PB", gdprConsent);
     
     //defer
-    Targeting.shared.gdprConsentString = nil;
+    SWPBTargeting.shared.gdprConsentString = nil;
 }
 
 //MARK: - PurposeConsents
 - (void)testPurposeConsentsPB {
     //given
     NSString *purposeConsents = @"100000000000000000000000";
-    Targeting.shared.purposeConsents = purposeConsents;
+    SWPBTargeting.shared.purposeConsents = purposeConsents;
     
     //when
-    NSString *result = Targeting.shared.purposeConsents;
+    NSString *result = SWPBTargeting.shared.purposeConsents;
 
     //then
     XCTAssertEqualObjects(purposeConsents, result);
     
     //defer
-    Targeting.shared.purposeConsents = nil;
+    SWPBTargeting.shared.purposeConsents = nil;
 }
 
 - (void)testGetDeviceAccessConsent {
     //given
-    Targeting.shared.purposeConsents = @"100000000000000000000000";
+    SWPBTargeting.shared.purposeConsents = @"100000000000000000000000";
 
     //when
-    NSNumber *deviceAccessConsent = [Targeting.shared getDeviceAccessConsentObjc];
+    NSNumber *deviceAccessConsent = [SWPBTargeting.shared getDeviceAccessConsentObjc];
 
     //then
     XCTAssertEqual(1, deviceAccessConsent.intValue);
     
     //defer
-    Targeting.shared.purposeConsents = nil;
+    SWPBTargeting.shared.purposeConsents = nil;
 }
 
 - (void)testAccessControlList {
@@ -201,9 +201,9 @@ limitations under the License.
     NSString *bidderName = @"test-bidder";
     
     //when
-    [Targeting.shared addBidderToAccessControlList:bidderName];
-    [Targeting.shared removeBidderFromAccessControlList:bidderName];
-    [Targeting.shared clearAccessControlList];
+    [SWPBTargeting.shared addBidderToAccessControlList:bidderName];
+    [SWPBTargeting.shared removeBidderFromAccessControlList:bidderName];
+    [SWPBTargeting.shared clearAccessControlList];
 }
 
 // MARK: - app.ext.data
@@ -215,10 +215,10 @@ limitations under the License.
      NSMutableSet *set = [[NSMutableSet alloc] initWithArray:@[@"a", @"b"]];
 
      //when
-     [Targeting.shared addAppExtDataWithKey:key value:value];
-     [Targeting.shared updateAppExtDataWithKey:key value:set];
-     [Targeting.shared removeAppExtDataFor:key];
-     [Targeting.shared clearAppExtData];
+     [SWPBTargeting.shared addAppExtDataWithKey:key value:value];
+     [SWPBTargeting.shared updateAppExtDataWithKey:key value:set];
+     [SWPBTargeting.shared removeAppExtDataFor:key];
+     [SWPBTargeting.shared clearAppExtData];
  }
 
 - (void)testUserKeyword {
@@ -227,10 +227,10 @@ limitations under the License.
     NSMutableSet *set = [[NSMutableSet alloc] initWithArray:@[@"a", @"b"]];
     
     //when
-    [Targeting.shared addUserKeyword:keyword];
-    [Targeting.shared addUserKeywords:set];
-    [Targeting.shared removeUserKeyword:keyword];
-    [Targeting.shared clearUserKeywords];
+    [SWPBTargeting.shared addUserKeyword:keyword];
+    [SWPBTargeting.shared addUserKeywords:set];
+    [SWPBTargeting.shared removeUserKeyword:keyword];
+    [SWPBTargeting.shared clearUserKeywords];
 }
 
 // MARK: - app.keywords
@@ -241,10 +241,10 @@ limitations under the License.
     NSMutableSet *set = [[NSMutableSet alloc] initWithArray:@[@"a", @"b"]];
     
     //when
-    [Targeting.shared addAppKeyword:keyword];
-    [Targeting.shared addAppKeywords:set];
-    [Targeting.shared removeAppKeyword:keyword];
-    [Targeting.shared clearAppKeywords];
+    [SWPBTargeting.shared addAppKeyword:keyword];
+    [SWPBTargeting.shared addAppKeywords:set];
+    [SWPBTargeting.shared removeAppKeyword:keyword];
+    [SWPBTargeting.shared clearAppKeywords];
 }
 
 @end

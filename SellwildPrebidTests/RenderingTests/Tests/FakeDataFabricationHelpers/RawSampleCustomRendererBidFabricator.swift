@@ -8,7 +8,7 @@
 
 import Foundation
 
-@testable @_spi(SWPBMInternal) import SellwildPrebid
+@_spi(SWPBMInternal) @testable import SellwildPrebid
 
 public class RawSampleCustomRendererBidFabricator {
     static func makeSampleCustomRendererBid(

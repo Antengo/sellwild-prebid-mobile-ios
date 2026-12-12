@@ -15,17 +15,12 @@
 
 @import UIKit;
 
-#import "SWPBMExternalLinkHandler.h"
-#import "SWPBMExternalURLOpeners.h"
-#import "SWPBMTrackingURLVisitors.h"
 #import "SWPBMURLOpenAttempterBlock.h"
+#import "SWPBMTrackingURLVisitorBlock.h"
 #import "SWPBMDeepLinkPlusHelper+SWPBMExternalLinkHandler.h"
 
 #import "SWPBMDeepLinkPlusHelper.h"
 #import "SWPBMDeepLinkPlusHelper+Testing.h"
-#import "SWPBMDeepLinkPlus.h"
-#import "SWPBMFunctions.h"
-#import "SWPBMFunctions+Private.h"
 #import "SWPBMMacros.h"
 
 #import "SWSwiftImport.h"

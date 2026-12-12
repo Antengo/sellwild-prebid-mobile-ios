@@ -18,6 +18,7 @@ import GoogleMobileAds
 import SellwildPrebidSDK
 
 @objcMembers
+@objc(SWPBGAMBannerEventHandler)
 public class GAMBannerEventHandler :
     NSObject,
     BannerEventHandler,
@@ -128,7 +129,11 @@ public class GAMBannerEventHandler :
     }
     
     public func bannerViewDidRecordImpression(_ bannerView: GoogleMobileAds.BannerView) {
-        // TODO
+        interactionDelegate?.didDisplayAd()
+    }
+
+    public func bannerViewDidRecordClick(_ bannerView: GoogleMobileAds.BannerView) {
+        interactionDelegate?.willLeaveApp()
     }
     
     public func bannerViewWillPresentScreen(_ bannerView: GoogleMobileAds.BannerView) {

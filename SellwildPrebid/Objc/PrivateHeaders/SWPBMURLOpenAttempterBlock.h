@@ -14,7 +14,10 @@
  */
 
 #import "SWPBMExternalURLOpenerBlock.h"
-#import "SWPBMExternalURLOpenCallbacks.h"
+
+// SWPBMExternalURLOpenCallbacks has been moved to Swift.
+// Full definition is available via SWSwiftImport.h (PrebidMobile-Swift.h).
+@class SWPBMExternalURLOpenCallbacks;
 
 NS_ASSUME_NONNULL_BEGIN
 

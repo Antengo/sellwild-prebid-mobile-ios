@@ -23,6 +23,7 @@ public typealias PrebidNativeAd = SellwildPrebidSDK.NativeAd
 fileprivate let prebidKeywordPrefix = "hb_"
 
 @objcMembers
+@objc(SWPBGAMUtils)
 public class GAMUtils: NSObject {
     
     // MARK: - Private Properties
@@ -83,7 +84,7 @@ public class GAMUtils: NSObject {
     static func latestTestedGMAVersion() -> GoogleMobileAds.VersionNumber {
         GoogleMobileAds.VersionNumber(
             majorVersion: 13,
-            minorVersion: 3,
+            minorVersion: 11,
             patchVersion: 0
         )
     }

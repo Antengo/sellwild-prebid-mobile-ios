@@ -18,15 +18,11 @@
 
 #import <JavaScriptCore/JavaScriptCore.h>
 
-#import "SWPBMFunctions+Private.h"
 #import "SWPBMMRAIDController.h"
 #import "SWPBMMRAIDJavascriptCommands.h"
 #import "SWPBMMacros.h"
 #import "SWPBMOpenMeasurementSession.h"
 #import "SWPBMORTB.h"
-#import "SWPBMTouchDownRecognizer.h"
-#import "SWPBMWKScriptMessageHandlerLeakAvoider.h"
-#import "UIView+SWPBMExtensions.h"
 #import "SWLog+Extensions.h"
 
 #import "SWPBMWebView.h"
@@ -403,7 +399,7 @@ static SWPBMError *extracted(NSString *errorMessage) {
 
 #ifdef DEBUG
 - (void)webView:(WKWebView *)webView didReceiveAuthenticationChallenge:(NSURLAuthenticationChallenge *)challenge completionHandler:(void (^)(NSURLSessionAuthChallengeDisposition, NSURLCredential * _Nullable))completionHandler {
-    [SWPBFunctions checkCertificateChallenge:challenge completionHandler:completionHandler];
+    [SWPBMFunctions checkCertificateChallenge:challenge completionHandler:completionHandler];
 }
 #endif
 
@@ -620,14 +616,10 @@ static SWPBMError *extracted(NSString *errorMessage) {
 - (void)setupVolumeObserver {
     if (!self.isVolumeObserverSetup) {
         self.isVolumeObserverSetup = YES;
-        // Do NOT activate the app's AVAudioSession here. `outputVolume` is
-        // KVO-observable and readable without an active session, so activation
-        // is unnecessary for the MRAID volume observer — and it is actively
-        // harmful: `-setActive:YES` is a synchronous IPC to mediaserverd that
-        // blocks the main thread (multi-second app hangs, observed on every
-        // creative render), and activating the app's (solo-ambient) session
-        // deactivates/ducks other apps' background audio (music/podcasts).
-        // Observing volume without activating fixes both.
+        // Note: intentionally not calling `setActive:YES` here. Activating the shared audio session
+        // is a synchronous call that can block the main thread and interrupts audio already playing
+        // in other apps, even though this is only needed to observe `outputVolume` via KVO, which
+        // works without activating the session.
         [[AVAudioSession sharedInstance] addObserver:self
                                           forKeyPath:KeyPathOutputVolume
                                              options:NSKeyValueObservingOptionNew
@@ -706,7 +698,7 @@ static SWPBMError *extracted(NSString *errorMessage) {
     [self evaluateJavaScript:[SWPBMMRAIDJavascriptCommands onAudioVolumeChange:volumePercentage]];
 }
 
-#pragma mark - SWPBFunctions for updating data in mraid.js
+#pragma mark - SWPBMFunctions for updating data in mraid.js
 
 // look up what features are avaliable and set them
 - (void) setSupportedMRAIDFeatures {
@@ -756,7 +748,7 @@ static SWPBMError *extracted(NSString *errorMessage) {
     [self evaluateJavaScript:[SWPBMMRAIDJavascriptCommands updateCurrentAppOrientation:(isPortrait ? @"portrait" : @"landscape") locked:locked]];
 }
 
-#pragma mark - SWPBFunctions for getting data out of mraid.js
+#pragma mark - SWPBMFunctions for getting data out of mraid.js
 
 - (void)MRAID_getExpandProperties:(void(^)(SWPBMMRAIDExpandProperties *))completionHandler {
     
@@ -877,21 +869,21 @@ static SWPBMError *extracted(NSString *errorMessage) {
 }
 
 - (void)setupTapRecognizer {
-    if (self.tapdownGestureRecognizer) {
-        [self.internalWebView removeGestureRecognizer:self.tapdownGestureRecognizer];
+    if (self.tapGestureRecognizer) {
+        [self.internalWebView removeGestureRecognizer:self.tapGestureRecognizer];
     }
-    
-    self.tapdownGestureRecognizer = [[SWPBMTouchDownRecognizer alloc] initWithTarget:self action:@selector(recordTapEvent:)];
-    [self.tapdownGestureRecognizer setCancelsTouchesInView:YES];
-    [self.internalWebView addGestureRecognizer:self.tapdownGestureRecognizer];
-    self.tapdownGestureRecognizer.delegate = self;
+
+    self.tapGestureRecognizer = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(recordTapEvent:)];
+    [self.tapGestureRecognizer setCancelsTouchesInView:NO];
+    [self.internalWebView addGestureRecognizer:self.tapGestureRecognizer];
+    self.tapGestureRecognizer.delegate = self;
 }
 
 - (void)recordTapEvent:(UITapGestureRecognizer *)tap {
-    if (self.tapdownGestureRecognizer != tap) {
+    if (self.tapGestureRecognizer != tap) {
         return;
     }
-    
+
     self.lastTapTimestamp = [NSDate new];
 }
 

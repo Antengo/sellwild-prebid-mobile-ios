@@ -16,7 +16,6 @@
 #import "SWPBMVastRequester.h"
 
 #import "SWPBMConstants.h"
-#import "SWPBMURLComponents.h"
 
 #import "SWSwiftImport.h"
 

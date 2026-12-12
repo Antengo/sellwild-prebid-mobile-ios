@@ -20,10 +20,12 @@
 @property (nonatomic, weak, nullable) SWPBMVideoCreative *creative;
 @property (nonatomic, strong) SWPBMAdViewButtonDecorator * _Nonnull skipButtonDecorator;
 @property (nonatomic, strong, nonnull) NSNumber * progressBarDuration;
+@property (nonatomic, strong, nullable) UIButton *btnWatchAgain;
 
 - (void)updateControls;
 - (CGFloat)requiredVideoDuration;
 - (void)handleSkipDelay:(NSTimeInterval)skipDelay videoDuration:(NSTimeInterval)videoDuration;
 - (NSNumber * _Nonnull)calculateProgressBarDuration;
+- (void)btnWatchAgainClick;
 
 @end

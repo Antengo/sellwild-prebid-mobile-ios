@@ -14,24 +14,25 @@
   */
 
 import XCTest
+@testable import SellwildPrebid
 
 class SWPBMAppInfoParameterBuilderTest: XCTestCase {
     
     let parameterDict = ["foo": "bar"]
     let publisherName = "publisherName"
-    var bidRequest: SWPBMORTBBidRequest!
+    var bidRequest: ORTBBidRequest!
     var mockBundle: MockBundle!
-    var builder: SWPBMAppInfoParameterBuilder!
+    var builder: AppInfoParameterBuilder!
     var targeting: Targeting!
     
     override func setUp() {
         super.setUp()
-        bidRequest = SWPBMORTBBidRequest()
+        bidRequest = ORTBBidRequest()
         mockBundle = MockBundle()
         targeting = Targeting.shared
         targeting.publisherName = publisherName
         
-        builder = SWPBMAppInfoParameterBuilder(bundle: mockBundle, targeting: targeting)
+        builder = AppInfoParameterBuilder(bundle: mockBundle, targeting: targeting)
     }
     
     func testAddsAppInfoToORTBBidRequest() {

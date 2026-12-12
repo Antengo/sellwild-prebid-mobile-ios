@@ -17,7 +17,7 @@
 
 @interface SWPBMOpenMeasurementWrapper ()
 
-@property (nonatomic, strong, nullable) PrebidJSLibraryManager *libraryManager;
+@property (nonatomic, strong, nullable) SWPBPrebidJSLibraryManager *libraryManager;
 
 -(nullable NSString*)fetchOMSDKScript;
 

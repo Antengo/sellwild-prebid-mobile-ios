@@ -16,14 +16,11 @@
 #import <UIKit/UIKit.h>
 #import <MobileCoreServices/MobileCoreServices.h>
 
-#import "SWPBMFunctions+Private.h"
 #import "SWPBMMacros.h"
 #import "SWPBMModalState.h"
 #import "SWPBMOpenMeasurementSession.h"
-#import "SWPBMTouchDownRecognizer.h"
 #import "SWPBMVideoCreative.h"
 #import "SWPBMVideoView.h"
-#import "UIView+SWPBMExtensions.h"
 #import "SWLog+Extensions.h"
 
 #import "SWSwiftImport.h"
@@ -46,7 +43,7 @@ static CGSize const MUTE_BUTTON_SIZE = { 24, 24 };
 
 @property (nonatomic, weak) SWPBMVideoCreative *creative;
 @property (nonatomic, strong) SWPBMEventManager *eventManager;
-@property (nonatomic, strong) SWPBMTouchDownRecognizer *tapdownGestureRecognizer;
+@property (nonatomic, strong) UITapGestureRecognizer *tapGestureRecognizer;
 
 #pragma mark UI
 
@@ -74,8 +71,7 @@ static CGSize const MUTE_BUTTON_SIZE = { 24, 24 };
 // This property holds the amount of data that was sent to the player.
 @property (atomic, assign) NSInteger requestedDataLength;
 
-@property (nonatomic, assign) BOOL isPlaybackStarted;
-@property (nonatomic, assign) BOOL isPlaybackFinished;
+@property (nonatomic, assign, readwrite) SWPBMVideoViewPlaybackState playbackState;
 
 @property (nonatomic, strong, nonnull) NSNumber * progressBarDuration;
 
@@ -152,9 +148,8 @@ static CGSize const MUTE_BUTTON_SIZE = { 24, 24 };
 }
 
 - (void)setupWithEventManager:(SWPBMEventManager *)eventManager {
-    self.isPlaybackFinished = NO;
     self.showLearnMore = NO;
-    self.isPlaybackStarted = NO;
+    self.playbackState = SWPBMVideoViewPlaybackStateUnstarted;
     self.eventManager = eventManager;
     self.accessibilityIdentifier = @"SWPBMVideoView";
     
@@ -256,12 +251,10 @@ static CGSize const MUTE_BUTTON_SIZE = { 24, 24 };
                                                name:AVPlayerItemDidPlayToEndTimeNotification
                                              object:playerItem];
     
-    // Do NOT activate the app's AVAudioSession here (same rationale as
-    // SWPBMWebView.setupVolumeObserver): `outputVolume` is KVO-observable without
-    // an active session, so activation is unnecessary — the AVPlayer manages its
-    // own audio. `-setActive:YES` is a synchronous IPC to mediaserverd that
-    // blocks the main thread (app hangs) and activating the app's solo-ambient
-    // session deactivates/ducks other apps' background audio.
+    // Note: intentionally not calling `setActive:YES` here. Activating the shared audio session
+    // is a synchronous call that can block the main thread and interrupts audio already playing
+    // in other apps, even though this is only needed to observe `outputVolume` via KVO, which
+    // works without activating the session.
     [AVAudioSession.sharedInstance addObserver:self forKeyPath:SWPBMAudioSessionObserverKeyVoulume options:NSKeyValueObservingOptionNew context:nil];
 }
 
@@ -573,15 +566,15 @@ static CGSize const MUTE_BUTTON_SIZE = { 24, 24 };
 }
 
 - (void)btnWatchAgainClick {
-    self.isPlaybackFinished = NO;
-
     [self.avPlayer seekToTime:kCMTimeZero toleranceBefore:kCMTimeZero toleranceAfter:kCMTimeZero];
     [self.avPlayer play];
+    self.playbackState = SWPBMVideoViewPlaybackStatePlaying;
     
     [self.btnWatchAgain removeFromSuperview];
     self.btnWatchAgain = nil;
     
     [self trackStartPlaybackEvents];
+    [self notifyVideoDidStart];
 }
 
 - (void)btnMuteClick:(UIButton *)button {
@@ -615,14 +608,17 @@ static CGSize const MUTE_BUTTON_SIZE = { 24, 24 };
     [self updateControls];
     [self initTimeObserver];
 
+    BOOL isFirstPlayback = self.playbackState == SWPBMVideoViewPlaybackStateUnstarted;
+
     [self.avPlayer play];
-    
+    self.playbackState = SWPBMVideoViewPlaybackStatePlaying;
+
     [self handleSkipDelay:self.adConfiguration.videoControlsConfig.skipDelay
             videoDuration:self.creative.creativeModel.displayDurationInSeconds.doubleValue];
 
-    if (!self.isPlaybackStarted) {
-        self.isPlaybackStarted = YES;
+    if (isFirstPlayback) {
         [self trackStartPlaybackEvents];
+        [self notifyVideoDidStart];
     }
 }
 
@@ -651,11 +647,12 @@ static CGSize const MUTE_BUTTON_SIZE = { 24, 24 };
         return;
     }
 
-    if (self.avPlayer.error || self.isPlaybackFinished) {
+    if (self.avPlayer.error || self.playbackState == SWPBMVideoViewPlaybackStateFinished) {
         return;
     }
-    
+
     [self.avPlayer pause];
+    self.playbackState = SWPBMVideoViewPlaybackStatePaused;
     [self.eventManager trackEvent:SWPBMTrackingEventPause];
     if ([self.creative.creativeViewDelegate respondsToSelector:@selector(videoDidPause:)]) {
         [self.creative.creativeViewDelegate videoDidPause:self.creative];
@@ -668,15 +665,33 @@ static CGSize const MUTE_BUTTON_SIZE = { 24, 24 };
         return;
     }
 
-    if (self.avPlayer.error || self.isPlaybackFinished) {
+    if (self.avPlayer.error || self.playbackState == SWPBMVideoViewPlaybackStateFinished) {
         return;
     }
-    
+
     [self.avPlayer play];
+    self.playbackState = SWPBMVideoViewPlaybackStatePlaying;
     [self.eventManager trackEvent:SWPBMTrackingEventResume];
     if ([self.creative.creativeViewDelegate respondsToSelector:@selector(videoDidResume:)]) {
         [self.creative.creativeViewDelegate videoDidResume:self.creative];
     }
+}
+
+- (void)pauseForVisibilityChange {
+    if (self.playbackState != SWPBMVideoViewPlaybackStatePlaying) {
+        return;
+    }
+
+    [self pause];
+    self.playbackState = SWPBMVideoViewPlaybackStatePausedByVisibility;
+}
+
+- (void)resumeAfterVisibilityChange {
+    if (self.playbackState != SWPBMVideoViewPlaybackStatePausedByVisibility) {
+        return;
+    }
+
+    [self resume];
 }
 
 - (void)stop {
@@ -690,6 +705,7 @@ static CGSize const MUTE_BUTTON_SIZE = { 24, 24 };
     }
     
     [self.avPlayer pause];
+    self.playbackState = SWPBMVideoViewPlaybackStateFinished;
     [self.eventManager trackEvent:trackingEvent];
     [self.videoViewDelegate videoViewCompletedDisplay];
 }
@@ -729,6 +745,7 @@ static CGSize const MUTE_BUTTON_SIZE = { 24, 24 };
     }
     
     [self.avPlayer pause];
+    self.playbackState = SWPBMVideoViewPlaybackStatePaused;
     [self.eventManager trackEvent:trackingEvent];
 }
 
@@ -755,11 +772,20 @@ static CGSize const MUTE_BUTTON_SIZE = { 24, 24 };
 }
 
 - (void)observer_UIApplicationWillResignActive:(NSNotification *)notification {
+    // If the video is not playing (e.g. already paused for a clickthrough overlay),
+    // leave its state untouched - it will be resumed by whoever paused it.
+    if (self.playbackState != SWPBMVideoViewPlaybackStatePlaying) {
+        return;
+    }
+
     [self pause];
+    self.playbackState = SWPBMVideoViewPlaybackStatePausedByBackground;
 }
 
 - (void)observer_UIApplicationDidBecomeActive:(NSNotification *)notification {
-    [self resume];
+    if (self.playbackState == SWPBMVideoViewPlaybackStatePausedByBackground) {
+        [self resume];
+    }
 }
 
 - (void)observer_AVPlayerItemDidPlayToEndTimeNotification:(NSNotification *)notification {
@@ -767,9 +793,8 @@ static CGSize const MUTE_BUTTON_SIZE = { 24, 24 };
 }
 
 - (void)completeVideoViewDisplayWith:(SWPBMTrackingEvent)trackingEvent {
-
-    if (!self.isPlaybackFinished ) {
-        self.isPlaybackFinished = YES;
+    if (self.playbackState != SWPBMVideoViewPlaybackStateFinished) {
+        self.playbackState = SWPBMVideoViewPlaybackStateFinished;
         [self.eventManager trackEvent:trackingEvent];
     }
     
@@ -779,7 +804,11 @@ static CGSize const MUTE_BUTTON_SIZE = { 24, 24 };
         self.progressBar.hidden = YES;
     }
     
-    if (self.adConfiguration.isBuiltInVideo && !self.creative.creativeModel.hasCompanionAd) {
+    BOOL shouldOfferReplay = self.adConfiguration.isBuiltInVideo ||
+        (self.adConfiguration.presentAsInterstitial &&
+         !self.adConfiguration.isRewarded &&
+         !self.adConfiguration.videoControlsConfig.isAutoCloseOnCompletionEnabled);
+    if (shouldOfferReplay && !self.creative.creativeModel.hasCompanionAd) {
         // UI: need to give some time to hide the interstitial before showing the Watch Again
         if (self.adConfiguration.presentAsInterstitial) {
             @weakify(self);
@@ -796,7 +825,7 @@ static CGSize const MUTE_BUTTON_SIZE = { 24, 24 };
 }
 
 - (void)handleDidPlayToEndTime {
-    if (self.isPlaybackFinished) {
+    if (self.playbackState == SWPBMVideoViewPlaybackStateFinished) {
         return;
     }
     
@@ -884,10 +913,16 @@ static CGSize const MUTE_BUTTON_SIZE = { 24, 24 };
     SWPBMLogInfo(@"Video Playback Progress: SWPBMTrackingEventCreativeView/SWPBMTrackingEventStart");
 }
 
+- (void)notifyVideoDidStart {
+    if ([self.creative.creativeViewDelegate respondsToSelector:@selector(videoDidStart:)]) {
+        [self.creative.creativeViewDelegate videoDidStart:self.creative];
+    }
+}
+
 // pause avPlayer and notify videoViewCompletedDisplay if video reached the VAST Duration
 - (void)stopAdIfNeeded {
-    
-    if (self.isPlaybackFinished) {
+
+    if (self.playbackState == SWPBMVideoViewPlaybackStateFinished) {
         return;
     }
     
@@ -976,6 +1011,22 @@ static CGSize const MUTE_BUTTON_SIZE = { 24, 24 };
     return YES;
 }
 
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceiveTouch:(UITouch *)touch {
+    if (gestureRecognizer != self.tapGestureRecognizer) {
+        return YES;
+    }
+
+    // The video controls (mute, Learn More, Watch Again) handle their own taps
+    // and must not be reported as a click on the ad.
+    for (UIView *view = touch.view; view && view != self; view = view.superview) {
+        if ([view isKindOfClass:[UIControl class]]) {
+            return NO;
+        }
+    }
+
+    return YES;
+}
+
 #pragma mark - Utilities
 
 - (NSString *)getStringFromCMTime:(CMTime)time {
@@ -1004,21 +1055,21 @@ static CGSize const MUTE_BUTTON_SIZE = { 24, 24 };
 }
 
 - (void)setupTapRecognizer {
-    if (self.tapdownGestureRecognizer) {
-        [self removeGestureRecognizer:self.tapdownGestureRecognizer];
+    if (self.tapGestureRecognizer) {
+        [self removeGestureRecognizer:self.tapGestureRecognizer];
     }
     
-    self.tapdownGestureRecognizer = [[SWPBMTouchDownRecognizer alloc] initWithTarget:self action:@selector(recordTapEvent:)];
-    [self.tapdownGestureRecognizer setCancelsTouchesInView:YES];
-    [self addGestureRecognizer:self.tapdownGestureRecognizer];
-    self.tapdownGestureRecognizer.delegate = self;
+    self.tapGestureRecognizer = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(recordTapEvent:)];
+    [self.tapGestureRecognizer setCancelsTouchesInView:NO];
+    [self addGestureRecognizer:self.tapGestureRecognizer];
+    self.tapGestureRecognizer.delegate = self;
 }
 
 - (void)recordTapEvent:(UITapGestureRecognizer *)tap {
-    if (self.tapdownGestureRecognizer != tap) {
+    if (self.tapGestureRecognizer != tap) {
         return;
     }
-    
+
     if (ENABLE_OUTSTREAM_TAP_TO_EXPAND) {
         [self.videoViewDelegate videoViewWasTapped];
     } else {
@@ -1091,6 +1142,5 @@ static CGSize const MUTE_BUTTON_SIZE = { 24, 24 };
     // Return video duration by default
     return [NSNumber numberWithDouble:[self requiredVideoDuration]];
 }
-
 
 @end

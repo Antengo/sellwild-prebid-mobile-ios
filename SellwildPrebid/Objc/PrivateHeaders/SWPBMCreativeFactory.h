@@ -14,7 +14,9 @@
  */
 
 #import <Foundation/Foundation.h>
-#import "SWPBMDownloadDataHelper.h"
+
+// Defined here since SWPBMDownloadDataHelper moved to Swift (SWPBMDownloadDataCompletionClosure is its Swift public typealias)
+typedef void (^SWPBMDownloadDataCompletionClosure)(NSData* _Nullable, NSError* _Nullable);
 
 @protocol SWPBPrebidServerConnectionProtocol;
 @protocol SWPBMTransaction;

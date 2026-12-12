@@ -16,7 +16,7 @@
 import XCTest
 import UIKit
 
-@testable @_spi(SWPBMInternal) import SellwildPrebid
+@_spi(SWPBMInternal) @testable import SellwildPrebid
 
 class SWPBMHTMLCreativeTest_PublicAPI: SWPBMHTMLCreativeTest_Base {
     
@@ -285,7 +285,7 @@ class SWPBMHTMLCreativeTest : XCTestCase, CreativeResolutionDelegate, CreativeVi
         self.expectationBlockForAWhile = nil
         self.htmlCreative = nil
         logToFile = nil
-        SWPBMFunctions.application = nil
+        Functions.application = nil
         super.tearDown()
     }
     
@@ -328,7 +328,7 @@ class SWPBMHTMLCreativeTest : XCTestCase, CreativeResolutionDelegate, CreativeVi
     }
     
     func testClickthrough() {
-        SWPBMFunctions.application = nil
+        Functions.application = nil
         self.expectationDownloadCompleted = self.expectation(description: "expectationCreativeReady")
         self.expectationCreativeWasClicked = self.expectation(description: "Expected creativeWasClicked to be called")
         
@@ -365,7 +365,7 @@ class SWPBMHTMLCreativeTest : XCTestCase, CreativeResolutionDelegate, CreativeVi
             webView: mockWebView,
             sdkConfiguration: sdkConfiguration
         )
-        SWPBMFunctions.application = mockApplication
+        Functions.application = mockApplication
         
         htmlCreative.webView(mockWebView, receivedClickthroughLink:self.clickThroughURL)
         

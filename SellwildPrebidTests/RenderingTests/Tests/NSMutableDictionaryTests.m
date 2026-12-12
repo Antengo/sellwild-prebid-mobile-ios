@@ -14,7 +14,7 @@
  */
 
 #import <XCTest/XCTest.h>
-#import "NSMutableDictionary+SWPBMExtensions.h"
+#import "SWSwiftImport.h"
 
 @interface NSMutableDictionaryTests : XCTestCase
 

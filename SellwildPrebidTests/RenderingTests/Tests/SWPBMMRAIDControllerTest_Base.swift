@@ -14,7 +14,7 @@
   */
 
 import XCTest
-@testable @_spi(SWPBMInternal) import SellwildPrebid
+@_spi(SWPBMInternal) @testable import SellwildPrebid
 
 class SWPBMMRAIDControllerTest_Base: XCTestCase, CreativeViewDelegate {
     
@@ -158,7 +158,7 @@ class SWPBMMRAIDControllerTest_Base: XCTestCase, CreativeViewDelegate {
     
     func createLoader(connection: PrebidServerConnectionProtocol) -> SWPBMCreativeFactoryDownloadDataCompletionClosure {
         let result: SWPBMCreativeFactoryDownloadDataCompletionClosure =  {url, completionBlock in
-            let downloader = SWPBMDownloadDataHelper(serverConnection:connection)
+            let downloader = DownloadDataHelper(serverConnection:connection)
             downloader.downloadData(for: url, completionClosure: { (data:Data?, error:Error?) in
                 completionBlock(data,error)
             })

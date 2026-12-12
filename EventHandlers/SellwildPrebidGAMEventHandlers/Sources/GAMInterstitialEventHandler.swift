@@ -18,6 +18,7 @@ import GoogleMobileAds
 import SellwildPrebidSDK
 
 @objcMembers
+@objc(SWPBGAMInterstitialEventHandler)
 public class GAMInterstitialEventHandler :
     NSObject,
     InterstitialEventHandlerProtocol,

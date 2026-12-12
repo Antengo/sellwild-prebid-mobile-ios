@@ -23,6 +23,7 @@ import UIKit
 /// caller-owned configuration such as banner size, interstitial flags, rewarded
 /// flags, video controls, and video parameters is preserved.
 @objcMembers
+@objc(SWPBPluginRendererFactory)
 public class PluginRendererFactory: NSObject {
 
     /// Creates a banner view using a caller-prepared ad unit configuration.
@@ -40,7 +41,7 @@ public class PluginRendererFactory: NSObject {
         adConfiguration: AdUnitConfig,
         loadingDelegate: DisplayViewLoadingDelegate,
         interactionDelegate: DisplayViewInteractionDelegate
-    ) -> PrebidMobileDisplayViewProtocol? {
+    ) -> (UIView & PrebidMobileDisplayViewProtocol)? {
         let renderer = PrebidMobilePluginRegister.shared.getPluginForPreferredRenderer(bid: bid)
         Log.info("PluginRendererFactory banner renderer: \(renderer.name)")
 

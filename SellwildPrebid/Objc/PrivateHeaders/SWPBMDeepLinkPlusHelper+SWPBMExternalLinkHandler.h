@@ -14,7 +14,10 @@
  */
 
 #import "SWPBMDeepLinkPlusHelper.h"
-#import "SWPBMExternalLinkHandler.h"
+
+// SWPBMExternalLinkHandler has been moved to Swift.
+// Full definition is available via SWSwiftImport.h (PrebidMobile-Swift.h).
+@class SWPBMExternalLinkHandler;
 
 NS_ASSUME_NONNULL_BEGIN
 

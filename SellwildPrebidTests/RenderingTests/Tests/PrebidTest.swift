@@ -14,13 +14,13 @@
   */
 
 import XCTest
-@testable @_spi(SWPBMInternal) import SellwildPrebid
+@_spi(SWPBMInternal) @testable import SellwildPrebid
 
 class PrebidTest: XCTestCase {
     
     private var logToFile: LogToFileLock?
     
-    private var sdkConfiguration: Prebid!
+    private var sdkConfiguration: SellwildPrebid!
     private let targeting = Targeting.shared
     
     override func setUp() {
@@ -308,7 +308,7 @@ class PrebidTest: XCTestCase {
         let configId = "b6260e2b-bc4c-4d10-bdb5-f7bdd62f5ed4"
         let adUnitConfig = AdUnitConfig(configId: configId, size: CGSize(width: 300, height: 250))
         let connection = MockServerConnection(onPost: [{ (url, data, timeout, callback) in
-            callback(SWPBMBidResponseTransformer.makeValidResponseWithCTF(bidPrice: 0.5, ctfBanner: creativeFactoryTimeout, ctfPreRender: creativeFactoryTimeoutPreRenderContent))
+            callback(BidResponseTransformer.makeValidResponseWithCTF(bidPrice: 0.5, ctfBanner: creativeFactoryTimeout, ctfPreRender: creativeFactoryTimeoutPreRenderContent))
         }])
         
         let requester = Factory.createBidRequester(connection: connection,
@@ -343,7 +343,7 @@ class PrebidTest: XCTestCase {
     
     // MARK: - Private Methods
     
-    private func checkInitialValue(sdkConfiguration: Prebid, file: StaticString = #file, line: UInt = #line) {
+    private func checkInitialValue(sdkConfiguration: SellwildPrebid, file: StaticString = #file, line: UInt = #line) {
         // SWPBMSDKConfiguration
         
         XCTAssertEqual(sdkConfiguration.creativeFactoryTimeout, 6.0)

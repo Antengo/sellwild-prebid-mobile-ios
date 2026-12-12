@@ -14,7 +14,7 @@
   */
 
 import XCTest
-@testable @_spi(SWPBMInternal) import SellwildPrebid
+@_spi(SWPBMInternal) @testable import SellwildPrebid
 
 class SWPBMRewardedVideoViewTest: XCTestCase, CreativeResolutionDelegate, CreativeViewDelegate, SWPBMVideoViewDelegate {
     
@@ -169,7 +169,7 @@ class SWPBMRewardedVideoViewTest: XCTestCase, CreativeResolutionDelegate, Creati
         self.expectationDownloadCompleted = self.expectation(description: "expectationDownloadVideoData")
         
         let url = URL(string: model.videoFileURL!)
-        let downloader = SWPBMDownloadDataHelper(serverConnection:connection)
+        let downloader = DownloadDataHelper(serverConnection:connection)
         downloader.downloadData(for: url, maxSize: SWPBMVideoCreative.maxSizeForPreRenderContent, completionClosure: { (data:Data?, error:Error?) in
             
             DispatchQueue.main.async {

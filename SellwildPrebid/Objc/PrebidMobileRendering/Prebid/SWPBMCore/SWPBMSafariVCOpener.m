@@ -16,8 +16,6 @@
 #import "SWPBMSafariVCOpener.h"
 
 #import "SWPBMDeepLinkPlusHelper.h"
-#import "SWPBMFunctions.h"
-#import "SWPBMFunctions+Private.h"
 #import "SWPBMWindowLocker.h"
 #import "SWLog+Extensions.h"
 
