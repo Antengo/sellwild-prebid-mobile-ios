@@ -92,7 +92,7 @@
     }
     
     NSString *connectionID = request.allHTTPHeaderFields[self.connectionIDHeaderKey];
-    if (request.allHTTPHeaderFields[PrebidServerConnection.isSWPBMRequestKey] && !connectionID) {
+    if (request.allHTTPHeaderFields[SWPBPrebidServerConnection.isSWPBMRequestKey] && !connectionID) {
         NSLog(@"All requests in mocked tests must be provided with internal connection ID in the header.");
         return nil;
     }

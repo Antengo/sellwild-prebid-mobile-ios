@@ -63,7 +63,7 @@ Key podspec settings (do not remove):
 
 ## Release Process
 
-Versions here track **SellwildSDK versions** (e.g. 1.4.2), not upstream Prebid versions (3.3.x).
+Fork versions are independent of SellwildSDK versions and of upstream Prebid versions. 1.4.x was based on upstream 3.3.1; 1.5.0 is based on upstream 3.4.1. Check `sellwild-sdk`'s `Package.swift` for the fork version each SDK release pins.
 
 1. Bump `s.version` in all 4 podspecs (and the `SellwildPrebid` dependency pin inside the adapter podspecs)
 2. Commit, tag (e.g. `1.4.3`), push with `--tags`
@@ -89,21 +89,45 @@ Both must build with 0 errors and no duplicate-symbol link failures.
 
 ## How to Update the Fork (upstream Prebid bump)
 
+A plain `git merge <upstream-tag>` conflicts on almost every renamed file, and
+upstream keeps converting Objective-C files to Swift, so the fork's edits to
+those files have nothing to merge into. Re-shade the new upstream instead and
+carry the fork's own changes over (this is how 1.5.0 was built from 3.4.1):
+
 ```bash
 cd sellwild-prebid-mobile-ios
-git fetch upstream && git merge <upstream-tag>
+git fetch upstream --tags
+OLD_BASE=$(git merge-base master upstream/master)   # upstream commit the fork is based on
 
-# Re-apply all three rename layers to any new/changed files
-./scripts/rename-namespace.sh
-./scripts/rename-pbm-prefix.sh
-./scripts/rename-omsdk-framework.sh   # only if upstream shipped a new OMSDK binary
+# 1. The fork's own changes = master minus the scripted renames of its base
+git checkout -b ren-base $OLD_BASE
+cp <saved copy of master's scripts/rename-*.sh> scripts/
+./scripts/rename-namespace.sh && ./scripts/rename-pbm-prefix.sh
+git add -A && git commit -F <msg file>
+git diff --binary ren-base master > /tmp/fork-delta.patch
 
-# Hunt for missed renames
+# 2. Rename the new upstream the same way
+git checkout -b true-up <upstream-tag>      # cherry-pick any unreleased upstream fixes first
+cp <saved copy of master's scripts/rename-*.sh> scripts/
+./scripts/rename-namespace.sh && ./scripts/rename-pbm-prefix.sh
+
+# 3. Re-apply the fork's changes. Drop hunks for files upstream deleted or moved
+#    to Swift (and Frameworks/, copied from master below), then apply 3-way
+git apply -3 --binary /tmp/fork-delta.patch   # resolve conflicts to upstream's code
+git rm -rq Frameworks/OMSDK_Prebidorg.xcframework && git checkout master -- Frameworks/OMSDK_Sellwild.xcframework
+#    (run ./scripts/rename-omsdk-framework.sh instead if upstream shipped a new OMSDK binary)
+
+# 4. Point leftover Prebid class references and Objective-C uses of Swift types at the fork's names
+python3 scripts/map-objc-names.py
+
+# 5. Hunt for missed renames
 grep -rn "PrebidMobile" SellwildPrebid/ EventHandlers/ --include="*.swift" --include="*.h" --include="*.m"
 grep -rn "\bPBM" SellwildPrebid/ --include="*.h" -l
 grep -rn '@objc(PB' SellwildPrebid/
 
-# Then run the full Verification section above, commit, tag, push
+# Then run the full Verification section above, commit, tag, push.
+# The merge into master should keep upstream's history as a parent, so the next
+# true-up's `git merge-base master upstream/master` finds the new base.
 ```
 
 ## Troubleshooting

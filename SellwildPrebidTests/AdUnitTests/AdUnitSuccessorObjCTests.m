@@ -25,24 +25,24 @@ limitations under the License.
 NSString * const configId = @"1001-1";
 
 
-//MARK: - BannerAdUnit
+//MARK: - SWPBBannerAdUnit
 - (void)testBannerAdUnitCreation {
-    AdUnit *adunit = [[BannerAdUnit alloc] initWithConfigId:configId size:CGSizeMake(300, 250)];
+    AdUnit *adunit = [[SWPBBannerAdUnit alloc] initWithConfigId:configId size:CGSizeMake(300, 250)];
     XCTAssertNotNil(adunit);
 }
 
 - (void)testBannerParametersCreation {
 
     //given
-    BannerAdUnit *bannerAdUnit = [[BannerAdUnit alloc] initWithConfigId:@"6ace8c7d-88c0-4623-8117-75bc3f0a2e45" size:CGSizeMake(300, 250)];
+    SWPBBannerAdUnit *bannerAdUnit = [[SWPBBannerAdUnit alloc] initWithConfigId:@"6ace8c7d-88c0-4623-8117-75bc3f0a2e45" size:CGSizeMake(300, 250)];
     
-    BannerParameters* parameters = [[BannerParameters alloc] init];
+    SWPBBannerParameters* parameters = [[SWPBBannerParameters alloc] init];
     parameters.api = @[PBApi.VPAID_1, PBApi.VPAID_2];
     
     bannerAdUnit.bannerParameters = parameters;
     
     //when
-    BannerParameters* testedBannerParameters = bannerAdUnit.bannerParameters;
+    SWPBBannerParameters* testedBannerParameters = bannerAdUnit.bannerParameters;
     
     //then
     XCTAssertNotNil(testedBannerParameters);
@@ -52,53 +52,53 @@ NSString * const configId = @"1001-1";
 
 }
 
-//MARK: - InterstitialAdUnit
+//MARK: - SWPBInterstitialAdUnit
 - (void)testInterstitialAdUnitCreation {
-    AdUnit *adunit = [[InterstitialAdUnit alloc] initWithConfigId:configId];
+    AdUnit *adunit = [[SWPBInterstitialAdUnit alloc] initWithConfigId:configId];
     XCTAssertNotNil(adunit);
 }
 
 - (void)testInterstitialAdUnitConvenienceCreation {
-    AdUnit *adunit = [[InterstitialAdUnit alloc] initWithConfigId:configId minWidthPerc:50 minHeightPerc:70];
+    AdUnit *adunit = [[SWPBInterstitialAdUnit alloc] initWithConfigId:configId minWidthPerc:50 minHeightPerc:70];
     XCTAssertNotNil(adunit);
 }
 
 - (void)testInstreamVideoAdUnitCreation {
     //when
-    AdUnit *adunit = [[InstreamVideoAdUnit alloc] initWithConfigId:configId size:CGSizeMake(300, 250)];
+    AdUnit *adunit = [[SWPBInstreamVideoAdUnit alloc] initWithConfigId:configId size:CGSizeMake(300, 250)];
     XCTAssertNotNil(adunit);
 }
 
-//MARK: - RewardedVideoAdUnit
+//MARK: - SWPBRewardedVideoAdUnit
 - (void)testRewardedVideoAdUnitCreation {
     //when
-    AdUnit *adunit = [[RewardedVideoAdUnit alloc] initWithConfigId:configId];
+    AdUnit *adunit = [[SWPBRewardedVideoAdUnit alloc] initWithConfigId:configId];
     XCTAssertNotNil(adunit);
 }
 
 //MARK: - VideoBaseAdUnit
 - (void)testVideoParametersCreation {
-    VideoParameters *parameters = [[VideoParameters alloc] initWithMimes:@[@"video/x-flv", @"video/mp4"]];
+    SWPBVideoParameters *parameters = [[SWPBVideoParameters alloc] initWithMimes:@[@"video/x-flv", @"video/mp4"]];
     
     parameters.api = @[PBApi.VPAID_1, PBApi.VPAID_2];
-    parameters.maxBitrate = [[SingleContainerInt alloc] initWithIntegerLiteral: 1500];
-    parameters.minBitrate = [[SingleContainerInt alloc] initWithIntegerLiteral: 300];;
-    parameters.maxDuration = [[SingleContainerInt alloc] initWithIntegerLiteral: 30];
-    parameters.minDuration = [[SingleContainerInt alloc] initWithIntegerLiteral: 5];
+    parameters.maxBitrate = [[SWPBSingleContainerInt alloc] initWithIntegerLiteral: 1500];
+    parameters.minBitrate = [[SWPBSingleContainerInt alloc] initWithIntegerLiteral: 300];;
+    parameters.maxDuration = [[SWPBSingleContainerInt alloc] initWithIntegerLiteral: 30];
+    parameters.minDuration = [[SWPBSingleContainerInt alloc] initWithIntegerLiteral: 5];
     parameters.playbackMethod = @[PBPlaybackMethod.AutoPlaySoundOn, PBPlaybackMethod.ClickToPlay];
     parameters.protocols = @[PBProtocols.VAST_2_0, PBProtocols.VAST_3_0];
     parameters.startDelay = PBStartDelay.PreRoll;
     
     //given
-    BannerAdUnit *videoAdUnit = [[BannerAdUnit alloc] initWithConfigId:@"6ace8c7d-88c0-4623-8117-75bc3f0a2e45" size:CGSizeMake(300, 250)];
-    videoAdUnit.adFormats = [NSSet setWithObject:AdFormat.video];
+    SWPBBannerAdUnit *videoAdUnit = [[SWPBBannerAdUnit alloc] initWithConfigId:@"6ace8c7d-88c0-4623-8117-75bc3f0a2e45" size:CGSizeMake(300, 250)];
+    videoAdUnit.adFormats = [NSSet setWithObject:SWPBAdFormat.video];
     videoAdUnit.videoParameters = parameters;
     
-    InterstitialAdUnit *videoInterstitialAdUnit = [[InterstitialAdUnit alloc] initWithConfigId:@"6ace8c7d-88c0-4623-8117-75bc3f0a2e45"];
-    videoInterstitialAdUnit.adFormats = [NSSet setWithObject:AdFormat.video];
+    SWPBInterstitialAdUnit *videoInterstitialAdUnit = [[SWPBInterstitialAdUnit alloc] initWithConfigId:@"6ace8c7d-88c0-4623-8117-75bc3f0a2e45"];
+    videoInterstitialAdUnit.adFormats = [NSSet setWithObject:SWPBAdFormat.video];
     videoInterstitialAdUnit.videoParameters = parameters;
     
-    RewardedVideoAdUnit *rewardedVideoAdUnit = [[RewardedVideoAdUnit alloc] initWithConfigId:@"6ace8c7d-88c0-4623-8117-75bc3f0a2e45"];
+    SWPBRewardedVideoAdUnit *rewardedVideoAdUnit = [[SWPBRewardedVideoAdUnit alloc] initWithConfigId:@"6ace8c7d-88c0-4623-8117-75bc3f0a2e45"];
     rewardedVideoAdUnit.videoParameters = parameters;
     
     XCTAssert(videoAdUnit.videoParameters == parameters);
@@ -107,7 +107,7 @@ NSString * const configId = @"1001-1";
 }
 
 - (void)testVideoParametersSkippableIsWritable {
-    VideoParameters *parameters = [[VideoParameters alloc] initWithMimes:@[@"video/mp4"]];
+    SWPBVideoParameters *parameters = [[SWPBVideoParameters alloc] initWithMimes:@[@"video/mp4"]];
 
     XCTAssertNil(parameters.rawSkippable);
 

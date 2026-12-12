@@ -26,11 +26,11 @@ limitations under the License.
 AdUnit *adUnit;
 
 - (void)setUp {
-    adUnit = [[BannerAdUnit alloc] initWithConfigId:@"1001-1" size:CGSizeMake(300, 250)];
+    adUnit = [[SWPBBannerAdUnit alloc] initWithConfigId:@"1001-1" size:CGSizeMake(300, 250)];
 }
 
 - (void)tearDown {
-    [Targeting.shared clearUserKeywords];
+    [SWPBTargeting.shared clearUserKeywords];
 }
 
 - (void)testFetchDemand {
@@ -38,11 +38,11 @@ AdUnit *adUnit;
     //given
     XCTestExpectation *expectation = [self expectationWithDescription:NSStringFromSelector(_cmd)];
     NSObject *testObject = [[NSObject alloc] init];
-    __block ResultCode resultCode;
+    __block SWPBResultCode resultCode;
     [AdUnitSwizzleHelper toggleFetchDemand];
     
     //when
-    [adUnit fetchDemandWithAdObject:testObject completion:^(enum ResultCode result) {
+    [adUnit fetchDemandWithAdObject:testObject completion:^(enum SWPBResultCode result) {
         resultCode = result;
         [expectation fulfill];
     }];
@@ -58,7 +58,7 @@ AdUnit *adUnit;
     
     //given
     XCTestExpectation *expectation = [self expectationWithDescription:NSStringFromSelector(_cmd)];
-    __block ResultCode resultCode;
+    __block SWPBResultCode resultCode;
     __block NSDictionary<NSString *, NSString *> *kvDictResult;
     [AdUnitSwizzleHelper toggleFetchDemand];
     
@@ -82,7 +82,7 @@ AdUnit *adUnit;
 }
 
 - (void)testResultCode {
-    ResultCode resultCode = ResultCodePrebidDemandFetchSuccess;
+    SWPBResultCode resultCode = ResultCodePrebidDemandFetchSuccess;
     XCTAssertEqual(0, resultCode);
 }
 
