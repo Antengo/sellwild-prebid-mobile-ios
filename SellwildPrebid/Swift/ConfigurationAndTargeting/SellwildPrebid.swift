@@ -100,6 +100,11 @@ public class SellwildPrebid: NSObject {
         }
     }
     
+    /// Sellwild fork: send auction request bodies gzip-compressed, with `gzip=1`
+    /// on the request URL so Prebid Server decompresses them. Off by default:
+    /// enable it only for a Prebid Server that supports the parameter.
+    public var gzipAuctionRequests = false
+
     /// Timeout for Prebid requests in milliseconds.
     public var timeoutMillis: Int {
         didSet {

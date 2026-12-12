@@ -87,10 +87,23 @@
     
     NSData *rtbRequestData = [requestString dataUsingEncoding:NSUTF8StringEncoding];
     
+    // Sellwild fork: optionally gzip the body. `requestServerURL` stays the plain
+    // host URL because the response handler compares it with the current host.
+    NSString *postURL = requestServerURL;
+    NSData *postData = rtbRequestData;
+    if (self.sdkConfiguration.gzipAuctionRequests && rtbRequestData) {
+        NSData * const gzipped = [SWPBGzipEncoder gzip:rtbRequestData];
+        NSString * const gzipURL = [SWPBGzipEncoder urlAddingGzipParameter:requestServerURL];
+        if (gzipped && gzipURL) {
+            postURL = gzipURL;
+            postData = gzipped;
+        }
+    }
+    
     @weakify(self);
     NSDate * const requestDate = [NSDate date];
-    [self.connection post:requestServerURL
-                     data:rtbRequestData
+    [self.connection post:postURL
+                     data:postData
                   timeout:postTimeout
                  callback:^(SWPBPrebidServerResponse * _Nonnull serverResponse) {
         @strongify(self);
