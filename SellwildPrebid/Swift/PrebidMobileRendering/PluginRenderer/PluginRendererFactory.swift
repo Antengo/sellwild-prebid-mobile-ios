@@ -23,6 +23,7 @@ import UIKit
 /// caller-owned configuration such as banner size, interstitial flags, rewarded
 /// flags, video controls, and video parameters is preserved.
 @objcMembers
+@objc(SWPBPluginRendererFactory)
 public class PluginRendererFactory: NSObject {
 
     /// Creates a banner view using a caller-prepared ad unit configuration.

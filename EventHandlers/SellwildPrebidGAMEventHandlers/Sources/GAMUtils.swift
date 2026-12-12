@@ -23,6 +23,7 @@ public typealias PrebidNativeAd = SellwildPrebidSDK.NativeAd
 fileprivate let prebidKeywordPrefix = "hb_"
 
 @objcMembers
+@objc(SWPBGAMUtils)
 public class GAMUtils: NSObject {
     
     // MARK: - Private Properties

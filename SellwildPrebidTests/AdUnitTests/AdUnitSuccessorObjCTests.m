@@ -27,7 +27,7 @@ NSString * const configId = @"1001-1";
 
 //MARK: - SWPBBannerAdUnit
 - (void)testBannerAdUnitCreation {
-    AdUnit *adunit = [[SWPBBannerAdUnit alloc] initWithConfigId:configId size:CGSizeMake(300, 250)];
+    SWPBAdUnit *adunit = [[SWPBBannerAdUnit alloc] initWithConfigId:configId size:CGSizeMake(300, 250)];
     XCTAssertNotNil(adunit);
 }
 
@@ -54,25 +54,25 @@ NSString * const configId = @"1001-1";
 
 //MARK: - SWPBInterstitialAdUnit
 - (void)testInterstitialAdUnitCreation {
-    AdUnit *adunit = [[SWPBInterstitialAdUnit alloc] initWithConfigId:configId];
+    SWPBAdUnit *adunit = [[SWPBInterstitialAdUnit alloc] initWithConfigId:configId];
     XCTAssertNotNil(adunit);
 }
 
 - (void)testInterstitialAdUnitConvenienceCreation {
-    AdUnit *adunit = [[SWPBInterstitialAdUnit alloc] initWithConfigId:configId minWidthPerc:50 minHeightPerc:70];
+    SWPBAdUnit *adunit = [[SWPBInterstitialAdUnit alloc] initWithConfigId:configId minWidthPerc:50 minHeightPerc:70];
     XCTAssertNotNil(adunit);
 }
 
 - (void)testInstreamVideoAdUnitCreation {
     //when
-    AdUnit *adunit = [[SWPBInstreamVideoAdUnit alloc] initWithConfigId:configId size:CGSizeMake(300, 250)];
+    SWPBAdUnit *adunit = [[SWPBInstreamVideoAdUnit alloc] initWithConfigId:configId size:CGSizeMake(300, 250)];
     XCTAssertNotNil(adunit);
 }
 
 //MARK: - SWPBRewardedVideoAdUnit
 - (void)testRewardedVideoAdUnitCreation {
     //when
-    AdUnit *adunit = [[SWPBRewardedVideoAdUnit alloc] initWithConfigId:configId];
+    SWPBAdUnit *adunit = [[SWPBRewardedVideoAdUnit alloc] initWithConfigId:configId];
     XCTAssertNotNil(adunit);
 }
 

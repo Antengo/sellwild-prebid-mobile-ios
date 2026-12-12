@@ -23,7 +23,7 @@ limitations under the License.
 
 @implementation AdUnitObjCTests
 
-AdUnit *adUnit;
+SWPBAdUnit *adUnit;
 
 - (void)setUp {
     adUnit = [[SWPBBannerAdUnit alloc] initWithConfigId:@"1001-1" size:CGSizeMake(300, 250)];

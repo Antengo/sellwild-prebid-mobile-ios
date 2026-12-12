@@ -15,7 +15,7 @@
 
 @protocol SWPBPrebidServerConnectionProtocol;
 
-@interface MediationBannerAdUnit ()
+@interface SWPBMediationBannerAdUnit ()
 - (void)fetchDemandWithObject:(NSObject *)adObject
                    connection:(id<SWPBPrebidServerConnectionProtocol>)connection
              sdkConfiguration:(SellwildPrebid *)sdkConfiguration

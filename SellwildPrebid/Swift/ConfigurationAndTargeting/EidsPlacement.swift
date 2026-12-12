@@ -19,7 +19,7 @@ import Foundation
 ///
 /// OpenRTB 2.6 moved EIDs from `user.ext.eids` to `user.eids`. Prebid Server reads `user.eids`
 /// and ignores `user.ext.eids` whenever `user.eids` is present.
-@objc public enum EidsPlacement: Int {
+@objc(SWPBEidsPlacement) public enum EidsPlacement: Int {
     /// EIDs are sent only in `user.eids` (OpenRTB 2.6).
     case openRTB26
     /// EIDs are sent only in `user.ext.eids` (OpenRTB 2.5).
