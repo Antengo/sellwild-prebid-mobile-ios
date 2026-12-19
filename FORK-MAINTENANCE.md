@@ -63,7 +63,7 @@ Key podspec settings (do not remove):
 
 ## Release Process
 
-Fork versions are independent of SellwildSDK versions and of upstream Prebid versions. 1.4.x was based on upstream 3.3.1; 1.5.0 is based on upstream 3.4.1. Check `sellwild-sdk`'s `Package.swift` for the fork version each SDK release pins.
+Fork versions are independent of SellwildSDK versions and of upstream Prebid versions. 1.4.x was based on upstream 3.3.1; 1.5.0 is based on upstream 3.4.1. 1.5.1 adds two upstream fixes made after 3.4.1: prebid-mobile-ios #1355 (a load in progress finishes after `stopRefresh()`, and the refresh timer is cancelled) and #1484 (`loadAd()` during a load turns refresh back on). At the next true-up, take upstream's version of `BannerView.swift` and `AdLoadFlowController.swift` if it has both. Check `sellwild-sdk`'s `Package.swift` for the fork version each SDK release pins.
 
 1. Bump `s.version` in all 4 podspecs (and the `SellwildPrebid` dependency pin inside the adapter podspecs)
 2. Commit, tag (e.g. `1.4.3`), push with `--tags`

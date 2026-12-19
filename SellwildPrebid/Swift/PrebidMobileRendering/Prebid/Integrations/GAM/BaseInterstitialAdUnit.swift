@@ -185,7 +185,7 @@ class BaseInterstitialAdUnit:
         delegate?.callEventHandler_setInteractionDelegate()
     }
     
-    /// Called to determine if the ad load flow controller should continue with the current flow.
+    /// Asked when an auto-refresh tick reaches the flow. Interstitials do not auto-refresh.
     public func adLoadFlowControllerShouldContinue(_ adLoadFlowController: AdLoadFlowController) -> Bool {
         true
     }

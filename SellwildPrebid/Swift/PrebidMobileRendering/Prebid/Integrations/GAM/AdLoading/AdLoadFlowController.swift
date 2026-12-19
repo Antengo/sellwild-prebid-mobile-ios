@@ -124,11 +124,24 @@ typealias AdUnitConfigValidationBlock = (_ adUnitConfig: AdUnitConfig, _ renderW
     }
 
     func refresh() {
+        enqueueAdvance()
+    }
+
+    /// Moves a load that has already started to its next step.
+    ///
+    /// The delegate is not consulted: once a load is accepted it runs to completion, so the app
+    /// always gets a success or failure callback for it. Only starting another cycle is gated,
+    /// through `enqueueNextStepAttempt()`.
+    private func enqueueAdvance() {
         enqueueGatedBlock { [weak self] in
             self?.moveToNextLoadingStep()
         }
     }
 
+    /// Entry point for an auto-refresh tick, which the delegate may refuse.
+    ///
+    /// The check runs on the flow queue, so a tick that was already in flight when the app
+    /// stopped refresh does not start a load.
     func enqueueNextStepAttempt() {
         enqueueGatedBlock { [weak self] in
             guard let self else { return }
@@ -179,7 +192,7 @@ typealias AdUnitConfigValidationBlock = (_ adUnitConfig: AdUnitConfig, _ renderW
         self.bidRequestError = error
         self.bidRequester = nil
         self.flowState = .demandReceived
-        enqueueNextStepAttempt()
+        enqueueAdvance()
     }
 
     private func requestPrimaryAdServer(_ bidResponse: BidResponse?) {
@@ -230,7 +243,7 @@ typealias AdUnitConfigValidationBlock = (_ adUnitConfig: AdUnitConfig, _ renderW
 
     private func markReadyToDeployAdView() {
         flowState = .readyToDeploy
-        enqueueNextStepAttempt()
+        enqueueAdvance()
     }
 
     private func deployPendingViewAndSendSuccessReport() {
